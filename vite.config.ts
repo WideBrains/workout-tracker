@@ -26,7 +26,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/*.png', 'favicon.svg'],
       manifest: {
         id: base,
         name: 'Workout Tracker',

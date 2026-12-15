@@ -14,7 +14,8 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  /* --app-h is set only in the installed app (see fitScreen.ts); a Safari tab uses 100%. */
+  height: var(--app-h, 100%);
   overflow: hidden; /* <main> scrolls, not the page: no rubber-band / pull-to-refresh */
   overscroll-behavior: none;
 }

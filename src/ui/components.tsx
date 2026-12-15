@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { ProgressionHint } from '../domain/progression';
 import type { Session } from '../domain/types';
@@ -153,20 +154,63 @@ export function Segmented<T extends string>(props: { value: T; options: { value:
 
 // ---------- sheet ----------
 
+/**
+ * Height of the on-screen keyboard (iOS overlays it on fixed elements rather than
+ * resizing the page), so a bottom sheet can sit above it.
+ */
+function useKeyboardInset(active: boolean): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return;
+    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, [active]);
+  return inset;
+}
+
+/**
+ * Bottom sheet. Rendered into <body> (a portal) rather than inside the scrolling
+ * <main>: iOS Safari stacks fixed elements inside a scroll container below
+ * siblings of that container, which put sheets behind the tab bar.
+ */
 export function Sheet(props: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  if (!props.open) return null;
-  return (
-    <div className="sheet-backdrop" onClick={props.onClose}>
-      <div className="sheet" role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
+  const kb = useKeyboardInset(props.open);
+  const { open, onClose } = props;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="sheet-backdrop" onClick={onClose} style={kb ? { bottom: kb } : undefined}>
+      <div
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={props.title}
+        onClick={(e) => e.stopPropagation()}
+        style={kb ? { paddingBottom: 'var(--space-4)' } : undefined}
+      >
+        <div className="sheet-handle" aria-hidden="true" />
         <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
           <h2>{props.title}</h2>
-          <button className="btn ghost sm" onClick={props.onClose}>
+          <button className="btn ghost sm" onClick={onClose} style={{ color: 'var(--text)' }}>
             Close
           </button>
         </div>
         {props.children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

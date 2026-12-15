@@ -356,9 +356,13 @@ a.list-item:active {
   min-width: 44px;
   padding: 0;
 }
+.grid-2 > .btn,
 .grid-3 > .btn {
   padding: 0 var(--space-2);
   min-width: 0;
+  white-space: normal; /* narrow phones: wrap inside the button rather than overflow the screen */
+  text-align: center;
+  line-height: 1.15;
 }
 
 .chip {
@@ -1037,19 +1041,30 @@ button.set-row:active {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.6);
   z-index: 50;
   display: flex;
   align-items: flex-end;
 }
 .sheet {
   width: 100%;
-  max-height: 88%;
+  max-height: calc(100% - env(safe-area-inset-top) - var(--space-4));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: var(--space-4) calc(env(safe-area-inset-right) + var(--page-pad)) calc(env(safe-area-inset-bottom) + var(--space-4))
+  box-shadow: 0 -1px 0 var(--border);
+  padding: var(--space-2) calc(env(safe-area-inset-right) + var(--page-pad)) calc(env(safe-area-inset-bottom) + var(--space-4))
     calc(env(safe-area-inset-left) + var(--page-pad));
+  font-family: var(--font-sans);
+  font-stretch: var(--stretch-text);
+}
+.sheet-handle {
+  width: 36px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  margin: 0 auto var(--space-3);
 }
 
 /* ---------- update prompt ---------- */
@@ -1248,7 +1263,7 @@ button.set-row:active {
   flex: 1;
   appearance: none;
   border: 0;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: calc(var(--radius-md) - 3px);
   background: transparent;
   color: var(--text-muted);
@@ -1324,6 +1339,11 @@ table.data td {
 table.data th:first-child,
 table.data td:first-child {
   text-align: left;
+  /* wide tables scroll sideways; keep the row name in view */
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  padding-right: var(--space-2);
 }
 table.data th {
   color: var(--text-muted);
@@ -1334,5 +1354,29 @@ table.data th {
 @media (prefers-reduced-motion: reduce) {
   .btn:active {
     transform: none;
+  }
+}
+
+/* Short phones (iPhone SE/mini): tighten the logging dock so the set table stays visible. */
+@media (max-height: 700px) {
+  .stepper.big input {
+    height: 48px;
+    font-size: 38px;
+  }
+  .stepper.big button {
+    min-height: 44px;
+  }
+  .rest-time {
+    font-size: 26px;
+  }
+  .dock {
+    gap: 6px;
+    padding-top: var(--space-2);
+  }
+  .dock .btn.lg {
+    min-height: 50px;
+  }
+  .ex-title {
+    font-size: 24px;
   }
 }

@@ -175,15 +175,18 @@ export function Summary() {
       </section>
 
       {skipped.length > 0 && (
-        <p className="small">
-          <span className="muted">Not logged: </span>
-          {skipped.map(({ e, i }, k) => (
-            <span key={i}>
-              {k > 0 && ', '}
-              <Link to={`/log/${session.id}?ex=${i}`}>{e.name}</Link>
-            </span>
-          ))}
-        </p>
+        <section>
+          <h2 className="section-title">Not logged</h2>
+          <div className="ex-table">
+            {skipped.map(({ e, i }) => (
+              <Link key={i} className="hist-row" to={`/log/${session.id}?ex=${i}`} style={{ minHeight: 48 }}>
+                <span className="grow ex-name">{e.name}</span>
+                <span className="small muted">Log it</span>
+                <span className="chev">{Icons.chevron}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="stack">

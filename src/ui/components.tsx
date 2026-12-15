@@ -1,0 +1,266 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import type { ProgressionHint } from '../domain/progression';
+import { beep, formatClock, restTimer, useRestTimer, useSettings } from './hooks';
+
+// ---------- number parsing ----------
+
+export function parseNum(s: string): number {
+  const n = parseFloat(s.replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+}
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
+
+export function formatRest(sec: number): string {
+  return sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec}s`;
+}
+
+// ---------- stepper ----------
+
+export function Stepper(props: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  step: number;
+  min?: number;
+  decimal?: boolean;
+  suffix?: string;
+  compact?: boolean;
+}) {
+  const { label, value, onChange, step, min = 0, decimal, suffix, compact } = props;
+  const [text, setText] = useState(fmt(value));
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setText(fmt(value));
+  }, [value]);
+  const set = (v: number) => {
+    const next = Math.max(min, Math.round(v * 100) / 100);
+    setText(fmt(next));
+    onChange(next);
+  };
+  return (
+    <div>
+      <div className="stepper-label">
+        <span>{label}</span>
+        {suffix && <span>{suffix}</span>}
+      </div>
+      <div className={`stepper${compact ? ' compact' : ''}`}>
+        <button type="button" aria-label={`Decrease ${label}`} onClick={() => set(value - step)}>
+          −
+        </button>
+        <input
+          aria-label={label}
+          type="text"
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          pattern={decimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
+          enterKeyHint="done"
+          value={text}
+          onFocus={(e) => {
+            focused.current = true;
+            e.currentTarget.select();
+          }}
+          onChange={(e) => {
+            setText(e.target.value);
+            onChange(Math.max(min, parseNum(e.target.value)));
+          }}
+          onBlur={() => {
+            focused.current = false;
+            setText(fmt(value));
+          }}
+        />
+        <button type="button" aria-label={`Increase ${label}`} onClick={() => set(value + step)}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Plain numeric input for forms (keeps its own text state so "1." can be typed). */
+export function NumField(props: { label: string; value: number; onChange: (v: number) => void; decimal?: boolean; placeholder?: string }) {
+  const [text, setText] = useState(props.value ? fmt(props.value) : '');
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setText(props.value ? fmt(props.value) : '');
+  }, [props.value]);
+  return (
+    <label className="field">
+      {props.label}
+      <input
+        className="input num"
+        type="text"
+        inputMode={props.decimal ? 'decimal' : 'numeric'}
+        placeholder={props.placeholder}
+        value={text}
+        onFocus={() => (focused.current = true)}
+        onBlur={() => (focused.current = false)}
+        onChange={(e) => {
+          setText(e.target.value);
+          props.onChange(parseNum(e.target.value));
+        }}
+      />
+    </label>
+  );
+}
+
+/** Text input that keeps local state while focused (avoids caret jumps from async DB round-trips). */
+export function TextField(props: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean }) {
+  const [text, setText] = useState(props.value);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setText(props.value);
+  }, [props.value]);
+  const common = {
+    className: 'input',
+    value: text,
+    placeholder: props.placeholder,
+    onFocus: () => (focused.current = true),
+    onBlur: () => (focused.current = false),
+    onChange: (e: { target: { value: string } }) => {
+      setText(e.target.value);
+      props.onChange(e.target.value);
+    },
+  };
+  return (
+    <label className="field">
+      {props.label}
+      {props.multiline ? <textarea {...common} /> : <input {...common} />}
+    </label>
+  );
+}
+
+export function Toggle(props: { pressed: boolean; onChange: (v: boolean) => void; children: ReactNode; tone?: 'fail' }) {
+  return (
+    <button type="button" className={`chip${props.tone ? ' ' + props.tone : ''}`} aria-pressed={props.pressed} onClick={() => props.onChange(!props.pressed)}>
+      {props.children}
+    </button>
+  );
+}
+
+export function Segmented<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="segmented" role="group">
+      {props.options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={props.value === o.value} onClick={() => props.onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- sheet ----------
+
+export function Sheet(props: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  if (!props.open) return null;
+  return (
+    <div className="sheet-backdrop" onClick={props.onClose}>
+      <div className="sheet" role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
+        <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
+          <h2>{props.title}</h2>
+          <button className="btn ghost sm" onClick={props.onClose}>
+            Close
+          </button>
+        </div>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+// ---------- rest timer ----------
+
+export function RestTimerBar() {
+  const { state, remainingMs, done } = useRestTimer();
+  const settings = useSettings();
+  const fired = useRef<number | null>(null);
+  useEffect(() => {
+    if (state && done && fired.current !== state.endsAt) {
+      fired.current = state.endsAt;
+      // Only cue if we actually reached zero while visible (not when reopening hours later).
+      if (settings.restSound && document.visibilityState === 'visible' && remainingMs > -3000) beep();
+    }
+  }, [state, done, remainingMs, settings.restSound]);
+  if (!state) return null;
+  const pct = state.total > 0 ? Math.min(100, Math.max(0, (remainingMs / (state.total * 1000)) * 100)) : 0;
+  return (
+    <div className={`timer${done ? ' done' : ''}`} role="timer" aria-live="off">
+      <div>
+        <div className="xs muted">{done ? 'Rest over — next set' : `Rest · ${state.label}`}</div>
+        <div className="timer-time">{done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}</div>
+      </div>
+      <button className="btn sm" onClick={() => restTimer.add(15)}>
+        +15s
+      </button>
+      <button className="btn sm" onClick={() => restTimer.clear()}>
+        {done ? 'Dismiss' : 'Skip'}
+      </button>
+      {!done && <div className="timer-bar" style={{ width: `${pct}%` }} />}
+    </div>
+  );
+}
+
+// ---------- progression hint ----------
+
+export function HintView({ hint, title }: { hint: ProgressionHint; title?: string }) {
+  if (hint.kind === 'none') return null;
+  return (
+    <div className="hint">
+      {title && <strong>{title} </strong>}
+      {hint.message}
+      {hint.alternatives && (
+        <ul>
+          {hint.alternatives.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---------- icons (inline, no external assets) ----------
+
+const I = (d: ReactNode) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d}
+  </svg>
+);
+export const Icons = {
+  today: I(
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>,
+  ),
+  log: I(
+    <>
+      <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />
+    </>,
+  ),
+  analytics: I(
+    <>
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+    </>,
+  ),
+  settings: I(
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </>,
+  ),
+  up: I(<path d="M18 15l-6-6-6 6" />),
+  down: I(<path d="M6 9l6 6 6-6" />),
+  chevron: I(<path d="M9 6l6 6-6 6" />),
+  back: I(<path d="M15 6l-6 6 6 6" />),
+  check: I(<path d="M5 12l5 5 9-10" />),
+};
+
+export function BackLink({ to, label = 'Back' }: { to: string; label?: string }) {
+  return (
+    <Link className="btn ghost sm" to={to} style={{ alignSelf: 'flex-start', paddingLeft: 0 }}>
+      <span style={{ width: 20, height: 20, display: 'inline-flex' }}>{Icons.back}</span>
+      {label}
+    </Link>
+  );
+}

@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { repo } from './db/repo';
 import './styles/tokens.css';
-import './styles/themes.css';
 import './styles/base.css';
 
 async function start() {

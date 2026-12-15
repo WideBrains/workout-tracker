@@ -130,8 +130,6 @@ export interface TargetRange {
   max: number;
 }
 
-export type ThemeName = 'mono' | 'soft' | 'dense';
-
 export interface Settings {
   id: 'settings';
   lastBackupAt: string | null;
@@ -145,7 +143,6 @@ export interface Settings {
   autoStartRest: boolean;
   restSound: boolean;
   bwLossFlagKgPerWeek: number;
-  theme: ThemeName;
   /** CSS custom property overrides, e.g. { "--accent": "#ff6600" }. */
   tokenOverrides: Record<string, string>;
 }

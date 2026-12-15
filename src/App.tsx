@@ -16,7 +16,6 @@ function ThemeApplier() {
   const s = useSettings();
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = s.theme;
     const applied: string[] = [];
     for (const [k, v] of Object.entries(s.tokenOverrides)) {
       if (k.startsWith('--') && v) {
@@ -28,7 +27,7 @@ function ThemeApplier() {
     const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
     return () => applied.forEach((k) => root.style.removeProperty(k));
-  }, [s.theme, s.tokenOverrides]);
+  }, [s.tokenOverrides]);
   return null;
 }
 

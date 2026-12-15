@@ -146,10 +146,9 @@ src/
     components.tsx   Stepper, fields, sheet, rest timer, hint, icons
     charts.tsx       SVG line/bar/target charts
     screens/         Today, Logger, LogIndex (history + summary), Analytics,
-                     PlanEditor, Settings, Backup, ThemeSettings
+                     PlanEditor, Settings, Backup, ThemeSettings (accent override)
   styles/
     tokens.css       Design tokens (colour, type, spacing, radii)
-    themes.css       Theme directions (override tokens per [data-theme])
     base.css         Components, built only on tokens
 tests/             Vitest: schedule, progression, analytics, backup round-trip (incl. IndexedDB via fake-indexeddb)
 ```
@@ -161,16 +160,10 @@ tests/             Vitest: schedule, progression, analytics, backup round-trip (
 3. Add a step in `migrateBackup()` so older backup files still restore.
 4. Add a test.
 
-### Design directions (pending choice)
+### Visual design
 
-There are three switchable directions in **Settings → Appearance**. Each is only a block of token overrides in `src/styles/themes.css`:
-
-- **Soft**: warm neutrals, borderless rounded cards, one sage accent. This is the current default.
-- **Mono**: high-contrast black and white, square, uppercase, red used only as a signal.
-- **Dense**: compact and data-forward, monospaced numbers, slate and blue.
-
-Screenshots: `docs/design-directions/index.html`. Once one is chosen, the other two blocks and the picker are removed.
+Soft shapes (large radii, borderless cards with a faint shadow, generous spacing) with a cool slate palette and a blue accent. In dark mode the page background, tab bar and app icon are pure black (`#000000`), with slate surfaces on top.
 
 ### Restyling
 
-All colours, fonts, sizes, spacing and radii are CSS custom properties in `src/styles/tokens.css`. Each theme in `themes.css` overrides them, and Settings → Appearance can override individual tokens at runtime. Components in `base.css` use only tokens.
+All colours, fonts, sizes, spacing and radii are CSS custom properties in `src/styles/tokens.css`. Settings → Appearance can override individual tokens at runtime. Components in `base.css` use only tokens.

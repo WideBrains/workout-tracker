@@ -3,8 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const BG = [0x14, 0x14, 0x13];
-const FG = [0x6c, 0xbf, 0xa6];
+const BG = [0x00, 0x00, 0x00];
+const FG = [0x5b, 0x9d, 0xff];
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -96,6 +96,6 @@ const svgShapes = shapes(1)
   .join('');
 writeFileSync(
   'public/favicon.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#141413"/><g fill="#6cbfa6">${svgShapes}</g></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#000000"/><g fill="#5b9dff">${svgShapes}</g></svg>\n`,
 );
 console.log('icons written to public/');

@@ -169,7 +169,6 @@ export function defaultSettings(): Settings {
     autoStartRest: true,
     restSound: true,
     bwLossFlagKgPerWeek: 1.2,
-    theme: 'soft',
     tokenOverrides: {},
   };
 }

@@ -168,7 +168,7 @@ The layout reads like a training notebook rather than a dashboard:
 
 - **Type:** Archivo, self-hosted (one ~90 KB variable font, SIL OFL, precached so it works offline). Text uses normal width; weights, reps, timers and stats use the condensed width, which is the one loud element in the UI.
 - **Today:** the day name, a Mon–Sun week strip (done, in progress, missed, skipped, rest), then one table of exercises with the target on the right and last time's numbers under it. Ride, steps and body weight are three tiles that open a sheet. "Train a different day" and the training rules also open sheets.
-- **Logging** is full-screen (no tab bar). Sets are rows in a table beside last time's set at the same position; the next set is highlighted and shows what you're about to log. Steppers, toggles, undo, the rest timer and Log/Prev/Next sit in a dock at the bottom of the screen. A bar of segments at the top shows progress per exercise; tap one to jump.
+- **Logging** is full-screen (no tab bar). Sets are rows in a table beside last time's set at the same position; the next set is highlighted and shows what you're about to log. Steppers, toggles, undo, the rest timer and Log/Prev/Next sit in a dock at the bottom of the screen. A bar of segments at the top shows progress per exercise; tap one to jump. The rest timer is always in the dock: it starts by itself after each set (if enabled), or tap Start to run this exercise's rest. If you leave the logging screen while resting, a countdown banner sits above the tab bar and takes you back to that exercise; the beep plays wherever you are in the app.
 - **Summary and history** use the same table rows; history is grouped by month.
 - **Settings** are grouped sections with switches, like iOS Settings.
 

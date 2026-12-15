@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProgressionHint } from '../domain/progression';
+import type { Session } from '../domain/types';
 import { beep, formatClock, restTimer, useRestTimer, useSettings } from './hooks';
 
 // ---------- number parsing ----------
@@ -171,7 +172,8 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
 
 // ---------- rest timer ----------
 
-export function RestTimerBar() {
+/** Plays the end-of-rest beep wherever you are in the app. Mounted once in the shell. */
+export function RestCue() {
   const { state, remainingMs, done } = useRestTimer();
   const settings = useSettings();
   const fired = useRef<number | null>(null);
@@ -182,22 +184,67 @@ export function RestTimerBar() {
       if (settings.restSound && document.visibilityState === 'visible' && remainingMs > -3000) beep();
     }
   }, [state, done, remainingMs, settings.restSound]);
-  if (!state) return null;
+  return null;
+}
+
+/**
+ * Rest timer for the logging dock. Always present: idle it offers to start this
+ * exercise's rest; running it counts down with +15s / Skip; over, it counts up.
+ */
+export function RestTimerBar({ idleSec, label }: { idleSec: number; label: string }) {
+  const { state, remainingMs, done } = useRestTimer();
+  if (!state) {
+    return (
+      <div className="rest-timer idle">
+        <div className="rest-time">
+          {formatClock(idleSec * 1000)}
+          <span>rest</span>
+        </div>
+        <button className="btn sm" onClick={() => restTimer.start(idleSec, label)} aria-label={`Start ${formatClock(idleSec * 1000)} rest timer`}>
+          Start
+        </button>
+      </div>
+    );
+  }
   const pct = state.total > 0 ? Math.min(100, Math.max(0, (remainingMs / (state.total * 1000)) * 100)) : 0;
   return (
     <div className={`rest-timer${done ? ' done' : ''}`} role="timer" aria-live="off">
       <div className="rest-time">
         {done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}
-        <span>{done ? 'Rest over, go' : 'rest'}</span>
+        <span>{done ? 'Rest over, go' : 'resting'}</span>
       </div>
-      <button className="btn sm" onClick={() => restTimer.add(15)}>
-        +15s
-      </button>
+      {!done && (
+        <button className="btn sm" onClick={() => restTimer.add(15)}>
+          +15s
+        </button>
+      )}
       <button className="btn sm" onClick={() => restTimer.clear()}>
         {done ? 'Dismiss' : 'Skip'}
       </button>
       {!done && <div className="rest-bar" style={{ width: `${pct}%` }} />}
     </div>
+  );
+}
+
+/** Running rest timer shown above the tab bar when you leave the logging screen. */
+export function RestTimerPill({ session }: { session: Session }) {
+  const { state, remainingMs, done } = useRestTimer();
+  if (!state) return null;
+  const idx = Math.max(
+    0,
+    session.exercises.findIndex((e) => e.name === state.label),
+  );
+  const to = `/log/${session.id}?ex=${idx}`;
+  return (
+    <Link
+      className={`rest-pill${done ? ' done' : ''}`}
+      to={to}
+      aria-label={done ? 'Rest over. Back to workout' : `Resting, ${formatClock(remainingMs)} left. Back to workout`}
+    >
+      <span className="rest-pill-time">{done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}</span>
+      <span className="grow">{done ? 'Rest over, back to it' : `Resting: ${state.label}`}</span>
+      <span className="chev">{Icons.chevron}</span>
+    </Link>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { activeSession } from './domain/schedule';
-import { Icons } from './ui/components';
+import { Icons, RestCue, RestTimerPill } from './ui/components';
 import { useSessions, useSettings, useWakeLock } from './ui/hooks';
 import { Analytics } from './ui/screens/Analytics';
 import { Backup } from './ui/screens/Backup';
@@ -47,6 +47,7 @@ function Shell() {
     <div className={`app${focus ? ' focus' : ''}`}>
       <ThemeApplier />
       <UpdatePrompt />
+      <RestCue />
       <main className="main" ref={main}>
         <Routes>
           <Route path="/" element={<Today />} />
@@ -62,6 +63,7 @@ function Shell() {
           <Route path="*" element={<Today />} />
         </Routes>
       </main>
+      {!focus && active && <RestTimerPill session={active} />}
       <nav className="tabbar" aria-label="Main" hidden={focus}>
         <NavLink to="/" end>
           {Icons.today}

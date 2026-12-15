@@ -95,6 +95,17 @@
   --heat-2: #6b9bf5;
   --heat-3: #1d4ed8;
   --heat-cardio: #f59e0b;
+
+  /* per-day tones (Push / Pull / Legs). Default: the accent. */
+  --tone-push: var(--accent);
+  --tone-push-contrast: var(--accent-contrast);
+  --tone-push-soft: var(--accent-soft);
+  --tone-pull: var(--accent);
+  --tone-pull-contrast: var(--accent-contrast);
+  --tone-pull-soft: var(--accent-soft);
+  --tone-legs: var(--accent);
+  --tone-legs-contrast: var(--accent-contrast);
+  --tone-legs-soft: var(--accent-soft);
 }
 
 /* Dark: pure black page background, slate surfaces lifted on top of it. */

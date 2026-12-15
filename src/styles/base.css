@@ -967,6 +967,17 @@ button.set-row:active {
   font-weight: var(--fw-medium);
   color: var(--text-muted);
 }
+.rest-timer.idle {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.rest-timer.idle .rest-time {
+  color: var(--text-muted);
+}
+.rest-timer.idle .btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .rest-timer .btn {
   background: var(--surface);
 }
@@ -987,6 +998,37 @@ button.set-row:active {
 .hint ul {
   margin: var(--space-1) 0 0;
   padding-left: var(--space-4);
+}
+
+.rest-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 calc(env(safe-area-inset-right) + var(--page-pad)) 0 calc(env(safe-area-inset-left) + var(--page-pad));
+  background: var(--accent);
+  color: var(--accent-contrast);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.rest-pill.done {
+  background: var(--warning);
+  color: var(--bg);
+}
+.rest-pill .grow {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rest-pill .chev {
+  color: inherit;
+}
+.rest-pill-time {
+  font-stretch: var(--stretch-num);
+  font-size: 24px;
+  font-weight: var(--fw-black);
+  font-variant-numeric: var(--num-variant);
 }
 
 /* ---------- sheet ---------- */

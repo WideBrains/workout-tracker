@@ -10,7 +10,6 @@ import { openWorkout } from '../actions';
 import { formatRest, Icons, NumField, Sheet } from '../components';
 import { useBodyWeight, useCardio, usePlan, useSessions, useSettings, useSkips, useToday } from '../hooks';
 import { BackupReminder } from './BackupReminder';
-import { toneStyle } from '../tone';
 
 /** "Push A" -> "PA", "Legs" -> "L": fits inside a 34px week mark. */
 const initials = (name: string) =>
@@ -49,7 +48,7 @@ export function Today() {
   const go = async (day: PlanDay, exIdx = 0) => navigate(await openWorkout(day, today, sessions, exIdx));
 
   return (
-    <div className="page" style={toneStyle(status.kind === 'planned' ? status.day.name : undefined)}>
+    <div className="page">
       <header className="stack" style={{ gap: 4 }}>
         <span className="eyebrow">
           {formatDate(today, {
@@ -191,9 +190,7 @@ function WeekStrip({ plan, sessions, skips, today }: { plan: Plan; sessions: Ses
         if (!day && !done) label = '·';
         return (
           <div key={wd} className={`week-day${isToday ? ' is-today' : ''}`} aria-label={`${WEEKDAY_LONG[wd]}: ${day?.name ?? 'rest'}, ${state}`}>
-            <span className={cls} style={day ? toneStyle(day.name) : undefined}>
-              {done ? Icons.check : label}
-            </span>
+            <span className={cls}>{done ? Icons.check : label}</span>
             <span aria-hidden="true">{WEEKDAY_SHORT[wd]}</span>
           </div>
         );

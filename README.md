@@ -162,7 +162,7 @@ tests/             Vitest: schedule, progression, analytics, backup round-trip (
 
 ### Visual design
 
-Soft shapes (large radii, borderless surfaces with a faint shadow) with a cool slate palette and a blue accent. In dark mode the page background, tab bar and app icon are pure black (`#000000`), with slate surfaces on top.
+Chalk: monochrome. Chalk white (`#f4f4f0`) on pure black (`#000000`) in dark mode, near-black on light grey in light mode, with neutral grey surfaces and rounded, borderless panels. Colour appears only where it means something: red for failure, amber when rest is over or something needs attention, green for cardio. Primary buttons are white in dark mode and black in light mode. The app icon is a chalk-white dumbbell on black.
 
 The layout reads like a training notebook rather than a dashboard:
 

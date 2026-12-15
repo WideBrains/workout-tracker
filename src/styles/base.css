@@ -466,6 +466,7 @@ select.input {
 }
 .check input:checked::after {
   transform: translateX(20px);
+  background: var(--accent-contrast);
 }
 .check input:focus-visible {
   outline: 2px solid var(--focus);

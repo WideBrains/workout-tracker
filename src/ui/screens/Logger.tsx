@@ -6,7 +6,6 @@ import { formatRepTarget, isTimed, lastPerformance, prefillFor, stepFor } from '
 import { suggestProgression, workingSets } from '../../domain/progression';
 import type { ExerciseLog, Session, SetLog, Settings } from '../../domain/types';
 import { formatRest, HintView, Icons, RestTimerBar, Sheet, Stepper, Toggle } from '../components';
-import { toneStyle } from '../tone';
 import { restTimer, unlockAudio, usePlan, useSession, useSessions, useSettings } from '../hooks';
 
 export function Logger() {
@@ -45,7 +44,7 @@ export function Logger() {
   };
 
   return (
-    <div className="page fill" style={{ gap: 'var(--space-4)', ...toneStyle(session.dayName) }}>
+    <div className="page fill" style={{ gap: 'var(--space-4)' }}>
       <div className="focus-head">
         <Link className="btn ghost icon-btn" to="/" aria-label="Leave workout (it stays open)" style={{ color: 'var(--text)', marginLeft: -12 }}>
           <span style={{ width: 24, height: 24, display: 'inline-flex' }}>{Icons.back}</span>

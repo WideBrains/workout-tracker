@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { repo } from '../../db/repo';
 import { formatDate } from '../../domain/dates';
-import { formatRepTarget, formatSets, isTimed, lastPerformance, prefillFor, stepFor } from '../../domain/history';
+import { formatRepTarget, isTimed, lastPerformance, prefillFor, stepFor } from '../../domain/history';
 import { suggestProgression, workingSets } from '../../domain/progression';
-import type { ExerciseLog, SetLog } from '../../domain/types';
+import type { ExerciseLog, Session, SetLog, Settings } from '../../domain/types';
 import { formatRest, HintView, Icons, RestTimerBar, Sheet, Stepper, Toggle } from '../components';
 import { restTimer, unlockAudio, usePlan, useSession, useSessions, useSettings } from '../hooks';
 
@@ -26,9 +26,9 @@ export function Logger() {
   if (!session) {
     return (
       <div className="page">
-        <p>Workout not found.</p>
+        <p>This workout no longer exists.</p>
         <Link className="btn" to="/log">
-          Back
+          Go to history
         </Link>
       </div>
     );
@@ -44,24 +44,38 @@ export function Logger() {
   };
 
   return (
-    <div className="page fill">
-      <div className="spread">
-        <button className="btn ghost sm" onClick={() => setListOpen(true)} style={{ paddingLeft: 0 }}>
-          <span className="eyebrow">
-            {session.dayName} · {exIdx + 1}/{count}
+    <div className="page fill" style={{ gap: 'var(--space-4)' }}>
+      <div className="focus-head">
+        <Link className="btn ghost icon-btn" to="/" aria-label="Leave workout (it stays open)" style={{ color: 'var(--text)', marginLeft: -12 }}>
+          <span style={{ width: 24, height: 24, display: 'inline-flex' }}>{Icons.back}</span>
+        </Link>
+        <button
+          className="focus-title"
+          onClick={() => setListOpen(true)}
+          aria-label={`${session.dayName}, exercise ${exIdx + 1} of ${count}. Show all exercises`}
+        >
+          {session.dayName}
+          <span className="muted num">
+            {exIdx + 1} of {count}
           </span>
-          <span style={{ width: 16, display: 'inline-flex', color: 'var(--text-muted)' }}>{Icons.down}</span>
+          <span
+            style={{
+              width: 16,
+              display: 'inline-flex',
+              color: 'var(--text-muted)',
+            }}
+          >
+            {Icons.down}
+          </span>
         </button>
         <button className="btn sm" onClick={finish}>
           {session.finishedAt ? 'Summary' : 'Finish'}
         </button>
       </div>
 
-      {session.finishedAt && (
-        <p className="small muted">
-          Editing a finished workout from {formatDate(session.date)}.
-        </p>
-      )}
+      <Progress session={session} current={exIdx} onPick={setIdx} />
+
+      {session.finishedAt && <p className="small muted">Editing a finished workout from {formatDate(session.date)}.</p>}
 
       {ex ? (
         <ExerciseLogger
@@ -75,40 +89,60 @@ export function Logger() {
           isLast={exIdx === count - 1}
           onNext={() => (exIdx < count - 1 ? setIdx(exIdx + 1) : finish())}
           onPrev={exIdx > 0 ? () => setIdx(exIdx - 1) : undefined}
-          active={!session.finishedAt}
         />
       ) : (
-        <p>This workout has no exercises.</p>
+        <p>This workout has no exercises. Add some in Settings → Plan.</p>
       )}
 
       <Sheet open={listOpen} onClose={() => setListOpen(false)} title={session.dayName}>
-        <div className="card flush">
-          <ul className="list">
-            {session.exercises.map((e, i) => {
-              const n = workingSets(e.sets).length;
-              return (
-                <li key={i}>
-                  <button
-                    className="list-item"
-                    onClick={() => {
-                      setIdx(i);
-                      setListOpen(false);
-                    }}
-                  >
-                    <span className="grow">
-                      {i === exIdx ? <strong>{e.name}</strong> : e.name}
-                    </span>
-                    <span className={`badge num${n >= e.targetSets ? ' accent' : ''}`}>
-                      {n}/{e.targetSets}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="ex-table">
+          {session.exercises.map((e, i) => {
+            const n = workingSets(e.sets).length;
+            return (
+              <button
+                key={i}
+                className={`ex-row${n >= e.targetSets ? ' done' : ''}`}
+                aria-current={i === exIdx ? 'step' : undefined}
+                onClick={() => {
+                  setIdx(i);
+                  setListOpen(false);
+                }}
+              >
+                <span className="ex-name" style={i === exIdx ? { fontWeight: 'var(--fw-bold)' } : undefined}>
+                  {e.name}
+                </span>
+                <span className="ex-target">
+                  {n}/{e.targetSets}
+                </span>
+                <span className="ex-meta">
+                  {e.targetSets}×{formatRepTarget(e)}
+                </span>
+                <span className="ex-last">{i === exIdx ? 'current' : ''}</span>
+              </button>
+            );
+          })}
         </div>
       </Sheet>
     </div>
+  );
+}
+
+/** One segment per exercise, filled by working sets logged vs target. Tap to jump. */
+function Progress({ session, current, onPick }: { session: Session; current: number; onPick: (i: number) => void }) {
+  return (
+    <nav className="progress" aria-label="Exercises">
+      {session.exercises.map((e, i) => {
+        const n = workingSets(e.sets).length;
+        const pct = e.targetSets ? Math.min(100, (n / e.targetSets) * 100) : 0;
+        return (
+          <button key={i} aria-current={i === current ? 'step' : undefined} aria-label={`${e.name}: ${n} of ${e.targetSets} sets`} onClick={() => onPick(i)}>
+            <span className="progress-seg">
+              <i style={{ width: `${pct}%` }} />
+            </span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -116,17 +150,19 @@ function ExerciseLogger(props: {
   sessionId: string;
   exIdx: number;
   ex: ExerciseLog;
-  sessions: import('../../domain/types').Session[];
+  sessions: Session[];
   startWeightKg?: number;
-  settings: import('../../domain/types').Settings;
+  settings: Settings;
   isLast: boolean;
-  active: boolean;
   onNext: () => void;
   onPrev?: () => void;
 }) {
   const { sessionId, exIdx, ex, sessions, settings, startWeightKg } = props;
   const last = useMemo(
-    () => lastPerformance(sessions, ex.movementId, settings, { excludeSessionId: sessionId }),
+    () =>
+      lastPerformance(sessions, ex.movementId, settings, {
+        excludeSessionId: sessionId,
+      }),
     [sessions, ex.movementId, settings, sessionId],
   );
   const initial = prefillFor(ex, last, startWeightKg);
@@ -154,10 +190,17 @@ function ExerciseLogger(props: {
   const complete = work.length >= ex.targetSets;
   const hint = complete ? suggestProgression(ex, settings) : null;
   const usesWeight = ex.equipment !== 'bodyweight' || weight > 0;
+  const showKg = ex.equipment !== 'bodyweight' || ex.sets.some((s) => s.weight > 0) || weight > 0;
+  const kgCell = (w: number) => (w > 0 || ex.equipment !== 'bodyweight' ? String(w) : 'BW');
 
   const logSet = async () => {
     unlockAudio();
-    await repo.addSet(sessionId, exIdx, { weight, reps, isWarmup: warmup, isFailure: failure });
+    await repo.addSet(sessionId, exIdx, {
+      weight,
+      reps,
+      isWarmup: warmup,
+      isFailure: failure,
+    });
     if (settings.autoStartRest) restTimer.start(warmup ? Math.min(60, ex.restSec) : ex.restSec, ex.name);
     setWarmup(false);
     setFailure(false);
@@ -167,57 +210,117 @@ function ExerciseLogger(props: {
     if (lastSet) await repo.deleteSet(sessionId, exIdx, lastSet.id);
   };
 
+  // Rows to the target: logged sets, then the next set (current entry), then the rest.
+  const pendingCount = Math.max(0, ex.targetSets - work.length);
+  const lastAt = (n: number) => last?.working[n - 1];
+
   return (
     <>
-      <section className="stack">
-        <h1 style={{ fontSize: 'var(--fs-xl)' }}>{ex.name}</h1>
-        <div className="row wrap small">
-          <span className="num">
-            <strong>
-              {ex.targetSets} × {formatRepTarget(ex)}
-            </strong>
-          </span>
-          <span className={`badge${ex.effort === 'failure' ? ' fail' : ''}`}>{ex.effort === 'failure' ? 'to failure' : 'stop 1–2 short'}</span>
-          <span className="badge">rest {formatRest(ex.restSec)}</span>
+      <section>
+        <h1 className="ex-title">{ex.name}</h1>
+        <div className="target-line">
+          <strong>
+            {ex.targetSets}×{formatRepTarget(ex)}
+          </strong>
+          <span>rest {formatRest(ex.restSec)}</span>
+          {ex.effort === 'failure' ? <span style={{ color: 'var(--danger)' }}>to failure</span> : <span>stop 1–2 short</span>}
         </div>
-        {ex.planNotes && <p className="small muted">{ex.planNotes}</p>}
-        {last ? (
-          <div className="small">
-            <span className="muted">Last ({formatDate(last.date)}): </span>
-            <span className="num">{formatSets(last.working)}</span>
-            {!ex.sets.length && last.hint.kind !== 'none' && (
-              <div style={{ marginTop: 'var(--space-2)' }}>
-                <HintView hint={last.hint} title="Today:" />
-                {last.hint.kind === 'increase' && last.hint.nextWeight !== undefined && last.hint.nextWeight !== weight && (
-                  <button className="btn sm" style={{ marginTop: 'var(--space-2)' }} onClick={() => setWeight(last.hint.nextWeight!)}>
-                    Use {last.hint.nextWeight} kg
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="small muted">First time logging this exercise.</p>
+        {ex.planNotes && (
+          <p className="small muted" style={{ marginTop: 'var(--space-2)' }}>
+            {ex.planNotes}
+          </p>
         )}
       </section>
 
-      {ex.sets.length > 0 && (
-        <div className="set-chips" aria-label="Logged sets">
-          {ex.sets.map((s, i) => (
+      {last && !ex.sets.length && last.hint.kind !== 'none' && (
+        <div className="hint">
+          <HintViewInline hint={last.hint} />
+          {last.hint.kind === 'increase' && last.hint.nextWeight !== undefined && last.hint.nextWeight !== weight && (
+            <button
+              className="btn sm"
+              style={{
+                marginTop: 'var(--space-2)',
+                background: 'var(--surface)',
+              }}
+              onClick={() => setWeight(last.hint.nextWeight!)}
+            >
+              Use {last.hint.nextWeight} kg
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="sets" role="table" aria-label="Sets">
+        <div className="set-row head" role="row">
+          <span className="c-num" role="columnheader">
+            Set
+          </span>
+          <span role="columnheader">{last ? `Last, ${formatDate(last.date, { day: 'numeric', month: 'short' })}` : 'Last time'}</span>
+          <span className="c-kg" role="columnheader">
+            {showKg ? 'kg' : ''}
+          </span>
+          <span className="c-reps" role="columnheader">
+            {timed ? 'Sec' : 'Reps'}
+          </span>
+          <span role="columnheader" />
+        </div>
+
+        {ex.sets.map((s, i) => {
+          const n = workingIndex(ex.sets, i);
+          const prev = s.isWarmup ? undefined : lastAt(n);
+          return (
             <button
               key={s.id}
-              className={`set-chip${s.isWarmup ? ' warmup' : ''}${s.isFailure ? ' fail' : ''}`}
+              role="row"
+              className={`set-row logged${s.isWarmup ? ' warmup' : ''}`}
               onClick={() => setEditing(s.id)}
-              aria-label={`Edit ${s.isWarmup ? 'warm-up' : `set ${workingIndex(ex.sets, i)}`}: ${s.weight} kg, ${s.reps} ${timed ? 'seconds' : 'reps'}${s.isFailure ? ', to failure' : ''}`}
+              aria-label={`Edit ${s.isWarmup ? 'warm-up' : `set ${n}`}: ${s.weight} kg, ${s.reps} ${timed ? 'seconds' : 'reps'}${s.isFailure ? ', to failure' : ''}`}
             >
-              <span className="set-chip-n">{s.isWarmup ? 'W' : workingIndex(ex.sets, i)}</span>
-              {s.weight > 0 || ex.equipment !== 'bodyweight' ? `${s.weight}×` : ''}
-              {s.reps}
-              {timed ? 's' : ''}
-              {s.isFailure && <span className="set-chip-f">F</span>}
+              <span className="c-num">{s.isWarmup ? 'W' : n}</span>
+              <span className="c-last num">{prev ? `${kgCell(prev.weight)} × ${prev.reps}` : ''}</span>
+              <span className="c-kg">{showKg ? kgCell(s.weight) : ''}</span>
+              <span className="c-reps">{s.reps}</span>
+              <span className={`c-flag${s.isFailure ? ' f' : ''}`}>{s.isFailure ? 'F' : Icons.check}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
+
+        {Array.from({ length: pendingCount }, (_, k) => {
+          const n = work.length + k + 1;
+          const prev = lastAt(n);
+          const isNext = k === 0;
+          return (
+            <div key={`p${n}`} role="row" className={`set-row ${isNext ? 'next' : 'pending'}`}>
+              <span className="c-num">{n}</span>
+              <span className="c-last num">{prev ? `${kgCell(prev.weight)} × ${prev.reps}` : ''}</span>
+              <span className="c-kg">{showKg ? kgCell(isNext ? weight : (prev?.weight ?? weight)) : ''}</span>
+              <span className="c-reps">{isNext ? reps : (prev?.reps ?? '–')}</span>
+              <span className="c-flag" />
+            </div>
+          );
+        })}
+      </div>
+
+      {hint && <HintView hint={hint} title="Next time:" />}
+
+      {noteOpen ? (
+        <label className="field">
+          Note
+          <textarea
+            className="input"
+            value={note}
+            placeholder="How did it feel? Setup, grip, pain…"
+            onChange={(e) => setNote(e.target.value)}
+            onBlur={() => {
+              repo.setExerciseNote(sessionId, exIdx, note);
+              if (!note) setNoteOpen(false);
+            }}
+          />
+        </label>
+      ) : (
+        <button className="btn sm ghost" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setNoteOpen(true)}>
+          Add a note
+        </button>
       )}
 
       <Sheet open={!!editingSet} onClose={() => setEditing(null)} title={editingSet?.isWarmup ? 'Edit warm-up' : 'Edit set'}>
@@ -235,19 +338,27 @@ function ExerciseLogger(props: {
               await repo.deleteSet(sessionId, exIdx, editingSet.id);
               setEditing(null);
             }}
-            onCancel={() => setEditing(null)}
           />
         )}
       </Sheet>
 
-      {hint && <HintView hint={hint} title="Next time:" />}
-
-      <section className="stack-lg">
-        {usesWeight ? (
-          <Stepper label="Weight" suffix={ex.equipment === 'bodyweight' ? 'added kg' : 'kg'} value={weight} onChange={setWeight} step={step || 1} decimal />
-        ) : null}
-        <Stepper label={timed ? 'Seconds' : 'Reps'} suffix={ex.unitNote || undefined} value={reps} onChange={setReps} step={timed ? 5 : 1} />
-        <div className="row">
+      <div className="dock">
+        <RestTimerBar />
+        <div className={usesWeight ? 'grid-2' : undefined}>
+          {usesWeight ? (
+            <Stepper
+              big
+              label="Weight"
+              suffix={ex.equipment === 'bodyweight' ? 'added kg' : 'kg'}
+              value={weight}
+              onChange={setWeight}
+              step={step || 1}
+              decimal
+            />
+          ) : null}
+          <Stepper big label={timed ? 'Seconds' : 'Reps'} suffix={ex.unitNote || undefined} value={reps} onChange={setReps} step={timed ? 5 : 1} />
+        </div>
+        <div className="dock-row">
           <Toggle pressed={warmup} onChange={setWarmup}>
             Warm-up
           </Toggle>
@@ -256,42 +367,60 @@ function ExerciseLogger(props: {
           </Toggle>
           {ex.equipment === 'bodyweight' && weight === 0 && (
             <button className="chip" onClick={() => setWeight(step || 1)}>
-              + Add load
+              Add load
             </button>
           )}
+          <span className="grow" />
+          <button className="btn sm ghost" onClick={undo} disabled={!lastSet} style={{ paddingRight: 0 }}>
+            Undo
+          </button>
         </div>
-      </section>
-
-      <details className="card" open={noteOpen} onToggle={(e) => setNoteOpen((e.target as HTMLDetailsElement).open)}>
-        <summary>Note{ex.note ? ' ✓' : ''}</summary>
-        <textarea
-          className="input"
-          value={note}
-          placeholder="How did it feel? Setup, grip, pain…"
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => repo.setExerciseNote(sessionId, exIdx, note)}
-        />
-      </details>
-
-      <div className="sticky-bottom">
-        <RestTimerBar />
-        <button className="btn primary lg block" onClick={logSet} disabled={reps <= 0}>
-          Log {warmup ? 'warm-up' : `set ${work.length + 1}`}
-          {!warmup && <span className="num" style={{ fontWeight: 'var(--fw-regular)' }}>· {usesWeight ? `${weight} × ` : ''}{reps}</span>}
-        </button>
-        <div className="grid-3">
-          <button className="btn" onClick={props.onPrev} disabled={!props.onPrev}>
-            ‹ Prev
+        <div className="dock-row">
+          <button
+            className="btn icon-btn"
+            onClick={props.onPrev}
+            disabled={!props.onPrev}
+            aria-label="Previous exercise"
+            style={{ minHeight: 58, minWidth: 52 }}
+          >
+            <span style={{ width: 22, height: 22, display: 'inline-flex' }}>{Icons.back}</span>
           </button>
-          <button className="btn" onClick={undo} disabled={!lastSet}>
-            Undo set
+          <button className={`btn lg grow${complete ? '' : ' primary'}`} onClick={logSet} disabled={reps <= 0}>
+            Log {warmup ? 'warm-up' : `set ${work.length + 1}`}
+            {!warmup && (
+              <span className="num" style={{ fontWeight: 'var(--fw-medium)', opacity: 0.8 }}>
+                {usesWeight ? `${weight} × ` : ''}
+                {reps}
+              </span>
+            )}
           </button>
-          <button className={`btn${complete ? ' primary' : ''}`} onClick={props.onNext}>
-            {props.isLast ? 'Finish' : 'Next ›'}
+          <button
+            className={`btn lg${complete ? ' primary' : ''}`}
+            onClick={props.onNext}
+            style={{ minWidth: 52, padding: '0 var(--space-3)' }}
+            aria-label={props.isLast ? 'Finish workout' : 'Next exercise'}
+          >
+            {complete ? (props.isLast ? 'Finish' : 'Next') : null}
+            <span style={{ width: 22, height: 22, display: 'inline-flex' }}>{props.isLast && complete ? Icons.check : Icons.chevron}</span>
           </button>
         </div>
       </div>
+    </>
+  );
+}
 
+function HintViewInline({ hint }: { hint: import('../../domain/progression').ProgressionHint }) {
+  return (
+    <>
+      <strong>Today: </strong>
+      {hint.message}
+      {hint.alternatives && (
+        <ul>
+          {hint.alternatives.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -300,23 +429,16 @@ function workingIndex(sets: SetLog[], i: number): number {
   return sets.slice(0, i + 1).filter((s) => !s.isWarmup).length;
 }
 
-function SetEditor(props: {
-  set: SetLog;
-  step: number;
-  timed: boolean;
-  onSave: (patch: Partial<SetLog>) => void;
-  onDelete: () => void;
-  onCancel: () => void;
-}) {
+function SetEditor(props: { set: SetLog; step: number; timed: boolean; onSave: (patch: Partial<SetLog>) => void; onDelete: () => void }) {
   const [weight, setWeight] = useState(props.set.weight);
   const [reps, setReps] = useState(props.set.reps);
   const [warmup, setWarmup] = useState(props.set.isWarmup);
   const [failure, setFailure] = useState(props.set.isFailure);
   return (
-    <div className="stack">
+    <div className="stack-lg">
       <div className="grid-2">
-        <Stepper compact label="Weight" value={weight} onChange={setWeight} step={props.step || 1} decimal />
-        <Stepper compact label={props.timed ? 'Seconds' : 'Reps'} value={reps} onChange={setReps} step={props.timed ? 5 : 1} />
+        <Stepper label="Weight" suffix="kg" value={weight} onChange={setWeight} step={props.step || 1} decimal />
+        <Stepper label={props.timed ? 'Seconds' : 'Reps'} value={reps} onChange={setReps} step={props.timed ? 5 : 1} />
       </div>
       <div className="row">
         <Toggle pressed={warmup} onChange={setWarmup}>
@@ -326,15 +448,12 @@ function SetEditor(props: {
           Failure
         </Toggle>
       </div>
-      <div className="grid-3">
+      <div className="grid-2">
         <button className="btn danger" onClick={props.onDelete}>
-          Delete
-        </button>
-        <button className="btn" onClick={props.onCancel}>
-          Cancel
+          Delete set
         </button>
         <button className="btn primary" onClick={() => props.onSave({ weight, reps, isWarmup: warmup, isFailure: failure })}>
-          Save
+          Save set
         </button>
       </div>
     </div>

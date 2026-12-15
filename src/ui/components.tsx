@@ -25,9 +25,10 @@ export function Stepper(props: {
   min?: number;
   decimal?: boolean;
   suffix?: string;
-  compact?: boolean;
+  /** Large numerals with − / + underneath: the logging dock. */
+  big?: boolean;
 }) {
-  const { label, value, onChange, step, min = 0, decimal, suffix, compact } = props;
+  const { label, value, onChange, step, min = 0, decimal, suffix, big } = props;
   const [text, setText] = useState(fmt(value));
   const focused = useRef(false);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function Stepper(props: {
         <span>{label}</span>
         {suffix && <span>{suffix}</span>}
       </div>
-      <div className={`stepper${compact ? ' compact' : ''}`}>
+      <div className={`stepper${big ? ' big' : ''}`}>
         <button type="button" aria-label={`Decrease ${label}`} onClick={() => set(value - step)}>
           −
         </button>
@@ -184,10 +185,10 @@ export function RestTimerBar() {
   if (!state) return null;
   const pct = state.total > 0 ? Math.min(100, Math.max(0, (remainingMs / (state.total * 1000)) * 100)) : 0;
   return (
-    <div className={`timer${done ? ' done' : ''}`} role="timer" aria-live="off">
-      <div>
-        <div className="xs muted">{done ? 'Rest over — go' : 'Rest'}</div>
-        <div className="timer-time">{done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}</div>
+    <div className={`rest-timer${done ? ' done' : ''}`} role="timer" aria-live="off">
+      <div className="rest-time">
+        {done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}
+        <span>{done ? 'Rest over, go' : 'rest'}</span>
       </div>
       <button className="btn sm" onClick={() => restTimer.add(15)}>
         +15s
@@ -195,7 +196,7 @@ export function RestTimerBar() {
       <button className="btn sm" onClick={() => restTimer.clear()}>
         {done ? 'Dismiss' : 'Skip'}
       </button>
-      {!done && <div className="timer-bar" style={{ width: `${pct}%` }} />}
+      {!done && <div className="rest-bar" style={{ width: `${pct}%` }} />}
     </div>
   );
 }

@@ -2,30 +2,47 @@
  * Design tokens. Every colour, size, radius and font in the UI comes from here.
  * Settings can override any token at runtime via inline style on <html>.
  */
+
+/* Archivo (SIL OFL, see assets/fonts/ARCHIVO-OFL.txt), self-hosted so it works offline.
+   One variable file with weight and width axes: normal width for text,
+   condensed for the big training numbers. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('../assets/fonts/archivo-wdth.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
 
   /* typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Archivo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-num: var(--font-sans);
-  --num-variant: tabular-nums;
-  --fs-xs: 12px;
-  --fs-sm: 14px;
-  --fs-md: 16px; /* inputs never go below this: prevents iOS zoom-on-focus */
-  --fs-lg: 20px;
-  --fs-xl: 28px;
-  --fs-xxl: 44px;
+  --num-variant: tabular-nums lining-nums;
+  --stretch-text: 100%;
+  --stretch-display: 84%;
+  --stretch-num: 70%; /* scoreboard numerals: weight, reps, timer */
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-md: 17px; /* inputs never go below 16px: prevents iOS zoom-on-focus */
+  --fs-lg: 22px;
+  --fs-xl: 34px;
+  --fs-xxl: 56px;
   --fw-regular: 400;
-  --fw-medium: 500;
-  --fw-bold: 700;
+  --fw-medium: 560;
+  --fw-bold: 720;
+  --fw-black: 820;
   --lh: 1.4;
   --fs-body: var(--fs-md);
   --heading-transform: none;
-  --heading-tracking: 0;
+  --heading-tracking: -0.01em;
   --btn-transform: none;
   --btn-tracking: 0;
-  --btn-weight: var(--fw-medium);
+  --btn-weight: var(--fw-bold);
 
   /* spacing & sizing */
   --space-1: 4px;
@@ -34,8 +51,8 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --tap: 48px;      /* minimum tap target (Apple HIG: 44pt) */
-  --tap-lg: 64px;   /* primary actions mid-workout */
+  --tap: 48px; /* minimum tap target (Apple HIG: 44pt) */
+  --tap-lg: 64px; /* primary actions mid-workout */
   --page-pad: var(--space-4);
   --card-pad: var(--space-4);
   --gap: var(--space-3);
@@ -50,7 +67,7 @@
   --card-border: transparent;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.05);
   --list-pad-y: var(--space-3);
-  --stepper-num: var(--fs-xxl);
+  --stepper-num: 48px;
 
   /* colour (light): cool slate with a blue accent */
   --bg: #f1f3f6;

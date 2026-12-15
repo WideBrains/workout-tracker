@@ -22,6 +22,12 @@ import { NumField, Segmented } from '../components';
 import { useBodyWeight, useCardio, useSessions, useSettings, useToday } from '../hooks';
 
 type Tab = 'lifts' | 'body' | 'cardio' | 'calendar';
+const TABS: [Tab, string][] = [
+  ['lifts', 'Lifts'],
+  ['body', 'Body'],
+  ['cardio', 'Cardio'],
+  ['calendar', 'Calendar'],
+];
 const wkLabel = (ws: string) => formatDate(ws, { day: 'numeric', month: 'numeric' });
 
 export function Analytics() {
@@ -29,17 +35,16 @@ export function Analytics() {
   const tab = (params.get('tab') as Tab) || 'lifts';
   return (
     <div className="page">
-      <h1>Analytics</h1>
-      <Segmented<Tab>
-        value={tab}
-        onChange={(t) => setParams({ tab: t }, { replace: true })}
-        options={[
-          { value: 'lifts', label: 'Lifts' },
-          { value: 'body', label: 'Body' },
-          { value: 'cardio', label: 'Cardio' },
-          { value: 'calendar', label: 'Calendar' },
-        ]}
-      />
+      <div className="stack" style={{ gap: 'var(--space-2)' }}>
+        <h1>Analytics</h1>
+        <div className="tabs" role="tablist">
+          {TABS.map(([v, label]) => (
+            <button key={v} role="tab" aria-pressed={tab === v} aria-selected={tab === v} onClick={() => setParams({ tab: v }, { replace: true })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       {tab === 'lifts' && <Lifts />}
       {tab === 'body' && <Body />}
       {tab === 'cardio' && <Cardio />}

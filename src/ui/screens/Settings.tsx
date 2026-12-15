@@ -15,69 +15,112 @@ export function Settings() {
     <div className="page">
       <h1>Settings</h1>
 
-      <div className="card flush">
-        <ul className="list">
-          <li>
-            <Link className="list-item" to="/settings/plan">
-              <span className="grow">Edit plan</span>
-              <span style={{ width: 18, color: 'var(--text-muted)' }}>{Icons.chevron}</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="list-item" to="/settings/backup">
-              <span className="grow">Backup, restore & export</span>
-              <span style={{ width: 18, color: 'var(--text-muted)' }}>{Icons.chevron}</span>
-            </Link>
-          </li>
-        </ul>
-      </div>
-
-      <section className="card stack">
-        <h3>Weights</h3>
-        <div className="grid-2">
-          <NumField label="Barbell / EZ step (kg)" decimal value={s.stepBarbellKg} onChange={(v) => v > 0 && set({ stepBarbellKg: v })} />
-          <NumField label="Dumbbell / other step (kg)" decimal value={s.stepOtherKg} onChange={(v) => v > 0 && set({ stepOtherKg: v })} />
-          <NumField label="Barbell max (kg)" decimal value={s.maxBarbellKg} onChange={(v) => v > 0 && set({ maxBarbellKg: v })} />
-          <NumField label="Dumbbell max (kg)" decimal value={s.maxDumbbellKg} onChange={(v) => v > 0 && set({ maxDumbbellKg: v })} />
+      <section className="group">
+        <h2 className="section-title">Plan and data</h2>
+        <div className="group-body flush">
+          <ul className="list">
+            <li>
+              <Link className="list-item" to="/settings/plan">
+                <span className="grow">Edit plan</span>
+                <span className="chev">{Icons.chevron}</span>
+              </Link>
+            </li>
+            <li>
+              <Link className="list-item" to="/settings/backup">
+                <span className="grow">Backup, restore & export</span>
+                <span className="chev">{Icons.chevron}</span>
+              </Link>
+            </li>
+          </ul>
         </div>
-        <p className="xs muted">Max weights cap progression suggestions; at the cap you get tempo / unilateral / rest-pause ideas instead.</p>
       </section>
 
-      <section className="card stack">
-        <h3>Rest timer</h3>
-        <label className="check">
-          <input type="checkbox" checked={s.autoStartRest} onChange={(e) => set({ autoStartRest: e.target.checked })} />
-          Start automatically after each set
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.restSound} onChange={(e) => set({ restSound: e.target.checked })} />
-          Beep when rest is over (app open)
-        </label>
-        <NumField label="Default rest for new exercises (s)" value={s.defaultRestSec} onChange={(v) => v > 0 && set({ defaultRestSec: Math.round(v) })} />
-        <p className="xs muted">Each exercise uses its own rest time from the plan. Warm-up sets rest at most 60 s.</p>
+      <section className="group">
+        <h2 className="section-title">Weights</h2>
+        <div className="group-body">
+          <div className="grid-2">
+            <NumField label="Barbell step (kg)" decimal value={s.stepBarbellKg} onChange={(v) => v > 0 && set({ stepBarbellKg: v })} />
+            <NumField label="Dumbbell step (kg)" decimal value={s.stepOtherKg} onChange={(v) => v > 0 && set({ stepOtherKg: v })} />
+            <NumField label="Barbell max (kg)" decimal value={s.maxBarbellKg} onChange={(v) => v > 0 && set({ maxBarbellKg: v })} />
+            <NumField label="Dumbbell max (kg)" decimal value={s.maxDumbbellKg} onChange={(v) => v > 0 && set({ maxDumbbellKg: v })} />
+          </div>
+        </div>
+        <p className="group-note">Max weights cap progression suggestions; at the cap you get tempo / unilateral / rest-pause ideas instead.</p>
       </section>
 
-      <section className="card stack">
-        <h3>Backup reminder & body weight</h3>
-        <NumField label="Remind me to back up after (days)" value={s.backupReminderDays} onChange={(v) => v >= 1 && set({ backupReminderDays: Math.round(v) })} />
-        <NumField label="Flag weight loss faster than (kg/week)" decimal value={s.bwLossFlagKgPerWeek} onChange={(v) => v > 0 && set({ bwLossFlagKgPerWeek: v })} />
+      <section className="group">
+        <h2 className="section-title">Rest timer</h2>
+        <div className="group-body">
+          <label className="check">
+            <input type="checkbox" checked={s.autoStartRest} onChange={(e) => set({ autoStartRest: e.target.checked })} />
+            Start automatically after each set
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={s.restSound} onChange={(e) => set({ restSound: e.target.checked })} />
+            Beep when rest is over (app open)
+          </label>
+          <NumField label="Default rest for new exercises (s)" value={s.defaultRestSec} onChange={(v) => v > 0 && set({ defaultRestSec: Math.round(v) })} />
+        </div>
+        <p className="group-note">Each exercise uses its own rest time from the plan. Warm-up sets rest at most 60 s.</p>
       </section>
 
-      <details className="card">
-        <summary>Weekly set targets</summary>
+      <section className="group">
+        <h2 className="section-title">Reminders</h2>
+        <div className="group-body">
+          <NumField
+            label="Remind me to back up after (days)"
+            value={s.backupReminderDays}
+            onChange={(v) => v >= 1 && set({ backupReminderDays: Math.round(v) })}
+          />
+          <NumField
+            label="Flag weight loss faster than (kg/week)"
+            decimal
+            value={s.bwLossFlagKgPerWeek}
+            onChange={(v) => v > 0 && set({ bwLossFlagKgPerWeek: v })}
+          />
+        </div>
+      </section>
+
+      <details className="group-body">
+        <summary>Weekly set targets per muscle</summary>
         <div className="stack">
           {Object.entries(s.weeklyTargets).map(([muscle, t]) => (
             <div key={muscle} className="row">
               <span className="grow small">{muscle}</span>
               <div style={{ width: 80 }}>
-                <NumField label="min" value={t.min} onChange={(v) => set({ weeklyTargets: { ...s.weeklyTargets, [muscle]: { ...t, min: Math.round(v) } } })} />
+                <NumField
+                  label="min"
+                  value={t.min}
+                  onChange={(v) =>
+                    set({
+                      weeklyTargets: {
+                        ...s.weeklyTargets,
+                        [muscle]: { ...t, min: Math.round(v) },
+                      },
+                    })
+                  }
+                />
               </div>
               <div style={{ width: 80 }}>
-                <NumField label="max" value={t.max} onChange={(v) => set({ weeklyTargets: { ...s.weeklyTargets, [muscle]: { ...t, max: Math.round(v) } } })} />
+                <NumField
+                  label="max"
+                  value={t.max}
+                  onChange={(v) =>
+                    set({
+                      weeklyTargets: {
+                        ...s.weeklyTargets,
+                        [muscle]: { ...t, max: Math.round(v) },
+                      },
+                    })
+                  }
+                />
               </div>
             </div>
           ))}
-          <button className="btn sm" onClick={() => confirm('Reset weekly targets to defaults?') && set({ weeklyTargets: structuredClone(DEFAULT_WEEKLY_TARGETS) })}>
+          <button
+            className="btn sm"
+            onClick={() => confirm('Reset weekly targets to defaults?') && set({ weeklyTargets: structuredClone(DEFAULT_WEEKLY_TARGETS) })}
+          >
             Reset targets
           </button>
         </div>
@@ -109,33 +152,36 @@ function StorageStatus() {
   }, []);
   const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   return (
-    <section className="card stack">
-      <h3>Storage</h3>
-      <div className="spread small">
-        <span>Persistent storage</span>
-        <span className={`badge ${persisted ? 'accent' : 'warn'}`}>{persisted === null ? 'unknown' : persisted ? 'granted' : 'not granted'}</span>
+    <section className="group">
+      <h2 className="section-title">Storage</h2>
+      <div className="group-body">
+        <div className="spread small">
+          <span>Persistent storage</span>
+          <span className={`badge ${persisted ? 'accent' : 'warn'}`}>{persisted === null ? 'unknown' : persisted ? 'granted' : 'not granted'}</span>
+        </div>
+        <div className="spread small">
+          <span>Installed to Home Screen</span>
+          <span className={`badge ${standalone ? 'accent' : 'warn'}`}>{standalone ? 'yes' : 'no'}</span>
+        </div>
+        {usage && <span className="small muted">{usage}</span>}
+        {!persisted && (
+          <>
+            <p className="xs muted">
+              iOS may clear website data that isn’t used for a while. Installing to the Home Screen makes storage much more durable. Keep regular backups either
+              way.
+            </p>
+            <button
+              className="btn sm"
+              onClick={async () => {
+                await navigator.storage?.persist?.();
+                await refresh();
+              }}
+            >
+              Request persistent storage
+            </button>
+          </>
+        )}
       </div>
-      <div className="spread small">
-        <span>Installed to Home Screen</span>
-        <span className={`badge ${standalone ? 'accent' : 'warn'}`}>{standalone ? 'yes' : 'no'}</span>
-      </div>
-      {usage && <span className="small muted">{usage}</span>}
-      {!persisted && (
-        <>
-          <p className="xs muted">
-            iOS may clear website data that isn’t used for a while. Installing to the Home Screen makes storage much more durable. Keep regular backups either way.
-          </p>
-          <button
-            className="btn sm"
-            onClick={async () => {
-              await navigator.storage?.persist?.();
-              await refresh();
-            }}
-          >
-            Request persistent storage
-          </button>
-        </>
-      )}
     </section>
   );
 }

@@ -7,7 +7,7 @@ const EDITABLE = [{ token: '--accent', label: 'Accent colour' }] as const;
 export function ThemeSettings() {
   const s = useSettings();
   return (
-    <details className="card">
+    <details className="group-body">
       <summary>Appearance</summary>
       <div className="stack">
         <p className="xs muted">Follows the system light/dark setting.</p>
@@ -17,7 +17,14 @@ export function ThemeSettings() {
             <input
               type="color"
               value={s.tokenOverrides[t.token] ?? (getComputedStyle(document.documentElement).getPropertyValue(t.token).trim() || '#2563eb')}
-              onChange={(e) => repo.updateSettings({ tokenOverrides: { ...s.tokenOverrides, [t.token]: e.target.value } })}
+              onChange={(e) =>
+                repo.updateSettings({
+                  tokenOverrides: {
+                    ...s.tokenOverrides,
+                    [t.token]: e.target.value,
+                  },
+                })
+              }
               style={{ width: 64, height: 44, border: 0, background: 'none' }}
             />
           </label>

@@ -37,12 +37,14 @@ function Shell() {
   useWakeLock(!!active);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
+  // Logging is full-screen: no tab bar, so the dock sits at the thumb.
+  const focus = /^\/log\/[^/]+$/.test(pathname);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
   }, [pathname]);
 
   return (
-    <div className="app">
+    <div className={`app${focus ? ' focus' : ''}`}>
       <ThemeApplier />
       <UpdatePrompt />
       <main className="main" ref={main}>
@@ -60,7 +62,7 @@ function Shell() {
           <Route path="*" element={<Today />} />
         </Routes>
       </main>
-      <nav className="tabbar" aria-label="Main">
+      <nav className="tabbar" aria-label="Main" hidden={focus}>
         <NavLink to="/" end>
           {Icons.today}
           Today

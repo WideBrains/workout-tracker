@@ -21,8 +21,12 @@
   --fw-medium: 500;
   --fw-bold: 700;
   --lh: 1.4;
+  --fs-body: var(--fs-md);
   --heading-transform: none;
   --heading-tracking: 0;
+  --btn-transform: none;
+  --btn-tracking: 0;
+  --btn-weight: var(--fw-medium);
 
   /* spacing & sizing */
   --space-1: 4px;
@@ -44,7 +48,10 @@
   --radius-lg: 18px;
   --radius-pill: 999px;
   --border-w: 1px;
+  --card-border: var(--border);
   --shadow: none;
+  --list-pad-y: var(--space-3);
+  --stepper-num: var(--fs-xxl);
 
   /* colour (light) */
   --bg: #f5f4f1;

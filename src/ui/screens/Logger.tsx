@@ -147,6 +147,7 @@ function ExerciseLogger(props: {
     }
   }, [lastSet?.id]);
 
+  const editingSet = ex.sets.find((x) => x.id === editing) ?? null;
   const step = stepFor(ex.equipment, settings);
   const timed = isTimed(ex.unitNote);
   const work = workingSets(ex.sets);
@@ -201,44 +202,43 @@ function ExerciseLogger(props: {
       </section>
 
       {ex.sets.length > 0 && (
-        <div className="card flush">
-          <ul className="list">
-            {ex.sets.map((s, i) => (
-              <li key={s.id}>
-                {editing === s.id ? (
-                  <SetEditor
-                    set={s}
-                    step={step}
-                    timed={timed}
-                    onSave={async (patch) => {
-                      await repo.updateSet(sessionId, exIdx, s.id, patch);
-                      setEditing(null);
-                    }}
-                    onDelete={async () => {
-                      await repo.deleteSet(sessionId, exIdx, s.id);
-                      setEditing(null);
-                    }}
-                    onCancel={() => setEditing(null)}
-                  />
-                ) : (
-                  <button className={`list-item set-row${s.isWarmup ? ' warmup' : ''}`} onClick={() => setEditing(s.id)} aria-label={`Edit set ${i + 1}`}>
-                    <span className="set-num">{s.isWarmup ? 'W' : workingIndex(ex.sets, i)}</span>
-                    <span className="set-main">
-                      {s.weight > 0 || ex.equipment !== 'bodyweight' ? `${s.weight} kg × ` : ''}
-                      {s.reps}
-                      {timed ? ' s' : ''}
-                    </span>
-                    <span className="row">
-                      {s.isWarmup && <span className="badge">warm-up</span>}
-                      {s.isFailure && <span className="badge fail">failure</span>}
-                    </span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+        <div className="set-chips" aria-label="Logged sets">
+          {ex.sets.map((s, i) => (
+            <button
+              key={s.id}
+              className={`set-chip${s.isWarmup ? ' warmup' : ''}${s.isFailure ? ' fail' : ''}`}
+              onClick={() => setEditing(s.id)}
+              aria-label={`Edit ${s.isWarmup ? 'warm-up' : `set ${workingIndex(ex.sets, i)}`}: ${s.weight} kg, ${s.reps} ${timed ? 'seconds' : 'reps'}${s.isFailure ? ', to failure' : ''}`}
+            >
+              <span className="set-chip-n">{s.isWarmup ? 'W' : workingIndex(ex.sets, i)}</span>
+              {s.weight > 0 || ex.equipment !== 'bodyweight' ? `${s.weight}×` : ''}
+              {s.reps}
+              {timed ? 's' : ''}
+              {s.isFailure && <span className="set-chip-f">F</span>}
+            </button>
+          ))}
         </div>
       )}
+
+      <Sheet open={!!editingSet} onClose={() => setEditing(null)} title={editingSet?.isWarmup ? 'Edit warm-up' : 'Edit set'}>
+        {editingSet && (
+          <SetEditor
+            key={editingSet.id}
+            set={editingSet}
+            step={step}
+            timed={timed}
+            onSave={async (patch) => {
+              await repo.updateSet(sessionId, exIdx, editingSet.id, patch);
+              setEditing(null);
+            }}
+            onDelete={async () => {
+              await repo.deleteSet(sessionId, exIdx, editingSet.id);
+              setEditing(null);
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        )}
+      </Sheet>
 
       {hint && <HintView hint={hint} title="Next time:" />}
 
@@ -313,7 +313,7 @@ function SetEditor(props: {
   const [warmup, setWarmup] = useState(props.set.isWarmup);
   const [failure, setFailure] = useState(props.set.isFailure);
   return (
-    <div className="stack" style={{ padding: 'var(--card-pad)' }}>
+    <div className="stack">
       <div className="grid-2">
         <Stepper compact label="Weight" value={weight} onChange={setWeight} step={props.step || 1} decimal />
         <Stepper compact label={props.timed ? 'Seconds' : 'Reps'} value={reps} onChange={setReps} step={props.timed ? 5 : 1} />

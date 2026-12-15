@@ -161,6 +161,16 @@ tests/             Vitest: schedule, progression, analytics, backup round-trip (
 3. Add a step in `migrateBackup()` so older backup files still restore.
 4. Add a test.
 
+### Design directions (pending choice)
+
+There are three switchable directions in **Settings → Appearance**. Each is only a block of token overrides in `src/styles/themes.css`:
+
+- **Soft**: warm neutrals, borderless rounded cards, one sage accent. This is the current default.
+- **Mono**: high-contrast black and white, square, uppercase, red used only as a signal.
+- **Dense**: compact and data-forward, monospaced numbers, slate and blue.
+
+Screenshots: `docs/design-directions/index.html`. Once one is chosen, the other two blocks and the picker are removed.
+
 ### Restyling
 
 All colours, fonts, sizes, spacing and radii are CSS custom properties in `src/styles/tokens.css`. Each theme in `themes.css` overrides them, and Settings → Appearance can override individual tokens at runtime. Components in `base.css` use only tokens.

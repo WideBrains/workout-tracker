@@ -186,7 +186,7 @@ export function RestTimerBar() {
   return (
     <div className={`timer${done ? ' done' : ''}`} role="timer" aria-live="off">
       <div>
-        <div className="xs muted">{done ? 'Rest over — next set' : `Rest · ${state.label}`}</div>
+        <div className="xs muted">{done ? 'Rest over — go' : 'Rest'}</div>
         <div className="timer-time">{done ? `+${formatClock(-remainingMs)}` : formatClock(remainingMs)}</div>
       </div>
       <button className="btn sm" onClick={() => restTimer.add(15)}>

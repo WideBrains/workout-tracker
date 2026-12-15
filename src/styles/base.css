@@ -17,7 +17,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--fs-md);
+  font-size: var(--fs-body);
   line-height: var(--lh);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
@@ -180,7 +180,7 @@ p {
 /* ---------- surfaces ---------- */
 .card {
   background: var(--surface);
-  border: var(--border-w) solid var(--border);
+  border: var(--border-w) solid var(--card-border);
   border-radius: var(--radius-lg);
   padding: var(--card-pad);
   box-shadow: var(--shadow);
@@ -202,7 +202,7 @@ p {
   align-items: center;
   gap: var(--space-3);
   min-height: var(--tap);
-  padding: var(--space-3) var(--card-pad);
+  padding: var(--list-pad-y) var(--card-pad);
   width: 100%;
   text-align: left;
   background: none;
@@ -269,7 +269,9 @@ a.list-item:active {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-weight: var(--fw-medium);
+  font-weight: var(--btn-weight);
+  text-transform: var(--btn-transform);
+  letter-spacing: var(--btn-tracking);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -416,7 +418,7 @@ textarea.input {
   text-align: center;
   font-family: var(--font-num);
   font-variant-numeric: var(--num-variant);
-  font-size: var(--fs-xxl);
+  font-size: var(--stepper-num);
   font-weight: var(--fw-bold);
   width: 100%;
   min-width: 0;
@@ -726,4 +728,47 @@ select.input {
   background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
   background-size: 6px 6px;
   background-repeat: no-repeat;
+}
+
+.set-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.set-chip {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-variant);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.set-chip-n {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.set-chip.warmup {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+.set-chip-f {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--danger);
+}
+
+.btn {
+  white-space: nowrap;
+}
+.grid-3 > .btn {
+  padding: 0 var(--space-2);
+  min-width: 0;
 }

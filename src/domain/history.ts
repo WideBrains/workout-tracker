@@ -87,6 +87,33 @@ export function newSessionFromDay(day: PlanDay, date: ISODate, now = new Date())
   };
 }
 
+/**
+ * Bring an unfinished session's exercise list in line with the current plan day,
+ * e.g. after the plan was edited mid-workout. Plan order wins. Exercises with
+ * logged sets or a note are always kept (in place if still planned, else at the end);
+ * untouched ones are refreshed from the plan, and dropped if no longer planned.
+ * Returns null when nothing changes or the session is finished.
+ */
+export function syncSessionToPlan(session: Session, day: PlanDay): Session | null {
+  if (session.finishedAt || session.dayId !== day.id) return null;
+  const touched = (e: ExerciseLog) => e.sets.length > 0 || e.note.trim() !== '';
+  const remaining = [...session.exercises];
+  const take = (pe: PlanExercise) => {
+    const i = remaining.findIndex((e) => e.planExerciseId === pe.id);
+    const j = i >= 0 ? i : remaining.findIndex((e) => e.movementId === pe.movementId);
+    return j >= 0 ? remaining.splice(j, 1)[0] : undefined;
+  };
+  const exercises: ExerciseLog[] = [...day.exercises]
+    .sort((a, b) => a.order - b.order)
+    .map((pe) => {
+      const old = take(pe);
+      return old && touched(old) ? old : exerciseLogFromPlan(pe);
+    });
+  exercises.push(...remaining.filter(touched));
+  if (JSON.stringify(exercises) === JSON.stringify(session.exercises)) return null;
+  return { ...session, exercises };
+}
+
 export function stepFor(equipment: Equipment, settings: Pick<Settings, 'stepBarbellKg' | 'stepOtherKg'>): number {
   return equipment === 'barbell' || equipment === 'ez' ? settings.stepBarbellKg : settings.stepOtherKg;
 }

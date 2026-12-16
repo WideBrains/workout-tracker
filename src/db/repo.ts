@@ -2,7 +2,7 @@
 import { applyRestore, type BackupFile, type RestoreMode } from '../domain/backup';
 import { weekStart } from '../domain/dates';
 import { newId } from '../domain/ids';
-import { newSessionFromDay } from '../domain/history';
+import { newSessionFromDay, syncSessionToPlan } from '../domain/history';
 import { applyPlanFixes, buildDefaultPlan, defaultSettings } from '../domain/seed';
 import type { AppData, BodyWeightEntry, CardioEntry, ISODate, Plan, PlanDay, Session, SetLog, Settings } from '../domain/types';
 import { db as defaultDb, type WorkoutDB } from './db';
@@ -30,6 +30,16 @@ export function makeRepo(db: WorkoutDB) {
           appliedPlanFixes: fixed?.applied ?? s.appliedPlanFixes ?? defaultSettings().appliedPlanFixes,
         });
       });
+      // Unfinished workouts keep a copy of their day's exercises; refresh it so
+      // every way back into the logger shows the current plan.
+      const plan = await db.plan.get('current');
+      if (!plan) return;
+      const open = await db.sessions.filter((x) => !x.finishedAt).toArray();
+      for (const session of open) {
+        const day = plan.days.find((d) => d.id === session.dayId);
+        const synced = day && syncSessionToPlan(session, day);
+        if (synced) await db.sessions.put(synced);
+      }
     },
 
     // ----- plan -----

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlanFixes, buildDefaultPlan, PLAN_FIXES } from '../src/domain/seed';
-import type { Plan } from '../src/domain/types';
+import { newSessionFromDay } from '../src/domain/history';
+import { applyLogFixes, applyPlanFixes, buildDefaultPlan, PLAN_FIXES } from '../src/domain/seed';
+import type { Plan, Session } from '../src/domain/types';
 
 /** A plan as it was saved before the Legs A swap. */
 function oldPlan(): Plan {
@@ -56,5 +57,40 @@ describe('plan fixes', () => {
     const r = applyPlanFixes(plan, []);
     expect(r.changed).toBe(false);
     expect(r.plan).toBe(plan);
+  });
+});
+
+describe('log fixes', () => {
+  const set = { id: 's', weight: 0, reps: 8, isWarmup: false, isFailure: false, at: '2026-12-16T10:00:00Z' };
+  const finishedOld = (date: string): Session => {
+    const s = newSessionFromDay(
+      oldPlan().days.find((d) => d.id === 'legs-a')!,
+      date,
+    );
+    s.finishedAt = `${date}T11:00:00Z`;
+    s.exercises[1].sets = [set, set];
+    s.exercises[1].note = 'towel';
+    return s;
+  };
+  const applied = PLAN_FIXES.map((f) => f.id); // the phone already had the plan fixes
+
+  it('relabels old exercises in workouts from 16 Dec on, keeping sets and notes', () => {
+    const r = applyLogFixes([finishedOld('2026-12-16')], applied);
+    expect(r.changed).toHaveLength(1);
+    const ex = r.changed[0].exercises;
+    expect(ex.map((e) => e.name)).toEqual([
+      'Rear-Foot-Elevated Split Squat (16kg DBs)',
+      'Sliding Leg Curl (towel)',
+      'Single-Leg Calf Raise (16kg DB)',
+      'Dead Bug',
+    ]);
+    expect(ex[1]).toMatchObject({ movementId: 'sliding-leg-curl', planExerciseId: 'legs-a--sliding-leg-curl', equipment: 'bodyweight', note: 'towel' });
+    expect(ex[1].sets).toHaveLength(2);
+  });
+
+  it('leaves earlier workouts alone and runs only once', () => {
+    expect(applyLogFixes([finishedOld('2026-12-09')], applied).changed).toHaveLength(0);
+    const first = applyLogFixes([finishedOld('2026-12-16')], applied);
+    expect(applyLogFixes([finishedOld('2026-12-16')], first.applied).changed).toHaveLength(0);
   });
 });

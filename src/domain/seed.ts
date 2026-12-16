@@ -1,5 +1,6 @@
 import { slugify } from './ids';
-import type { Effort, Equipment, Plan, PlanDay, PlanExercise, Settings, TargetRange } from './types';
+import { exerciseLogFromPlan } from './history';
+import type { Effort, Equipment, Plan, PlanDay, PlanExercise, Session, Settings, TargetRange } from './types';
 
 type Row = [
   name: string,
@@ -156,11 +157,11 @@ function buildExercise(dayId: string, r: Row, order: number): PlanExercise {
  * recorded in settings), and only swaps a slot that still holds the old movement,
  * so edits made in the plan editor are left alone.
  */
-export const PLAN_FIXES: { id: string; dayId: string; from: string; to: Row }[] = [
+export const PLAN_FIXES: { id: string; dayId: string; from: string; to: Row; since: string }[] = [
   // Back issues: no hip hinges. Bar too thin to roll.
-  { id: '2026-12-legs-a-rdl', dayId: 'legs-a', from: 'barbell-romanian-deadlift', to: DAYS[2].rows[1] },
-  { id: '2026-12-legs-a-rollouts', dayId: 'legs-a', from: 'barbell-rollouts', to: DAYS[2].rows[3] },
-  { id: '2026-12-legs-b-sl-rdl', dayId: 'legs-b', from: 'single-leg-dumbbell-rdl', to: DAYS[5].rows[2] },
+  { id: '2026-12-legs-a-rdl', dayId: 'legs-a', from: 'barbell-romanian-deadlift', to: DAYS[2].rows[1], since: '2026-12-16' },
+  { id: '2026-12-legs-a-rollouts', dayId: 'legs-a', from: 'barbell-rollouts', to: DAYS[2].rows[3], since: '2026-12-16' },
+  { id: '2026-12-legs-b-sl-rdl', dayId: 'legs-b', from: 'single-leg-dumbbell-rdl', to: DAYS[5].rows[2], since: '2026-12-16' },
 ];
 
 export function applyPlanFixes(plan: Plan, applied: string[]): { plan: Plan; applied: string[]; changed: boolean } {
@@ -180,6 +181,32 @@ export function applyPlanFixes(plan: Plan, applied: string[]): { plan: Plan; app
   });
   for (const fix of PLAN_FIXES) done.add(fix.id);
   return { plan: changed ? { ...plan, days, updatedAt: new Date().toISOString() } : plan, applied: [...done], changed };
+}
+
+const logFixId = (id: string) => `logs:${id}`;
+
+/**
+ * Workouts logged on or after a fix's `since` date with the old exercise were
+ * really the new one (the logger kept showing the old name for a while), so
+ * relabel them, keeping sets and notes. Runs once per fix, finished workouts included.
+ */
+export function applyLogFixes(sessions: Session[], applied: string[]): { changed: Session[]; applied: string[] } {
+  const done = new Set(applied);
+  const pending = PLAN_FIXES.filter((f) => !done.has(logFixId(f.id)));
+  const changed: Session[] = [];
+  for (const session of sessions) {
+    let hit = false;
+    const exercises = session.exercises.map((ex) => {
+      const fix = pending.find((f) => f.dayId === session.dayId && f.from === ex.movementId && session.date >= f.since);
+      if (!fix) return ex;
+      hit = true;
+      const fresh = exerciseLogFromPlan(buildExercise(fix.dayId, fix.to, 0));
+      return { ...fresh, sets: ex.sets, note: ex.note };
+    });
+    if (hit) changed.push({ ...session, exercises });
+  }
+  for (const f of PLAN_FIXES) done.add(logFixId(f.id));
+  return { changed, applied: [...done] };
 }
 
 export function buildDefaultPlan(now = new Date()): Plan {
@@ -208,6 +235,6 @@ export function defaultSettings(): Settings {
     restSound: true,
     bwLossFlagKgPerWeek: 1.2,
     tokenOverrides: {},
-    appliedPlanFixes: PLAN_FIXES.map((f) => f.id),
+    appliedPlanFixes: PLAN_FIXES.flatMap((f) => [f.id, logFixId(f.id)]),
   };
 }

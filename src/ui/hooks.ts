@@ -131,32 +131,65 @@ export function useRestTimer() {
   return { state, remainingMs, done: !!state && remainingMs <= 0 };
 }
 
-// ---------- sound cue (needs a user gesture to unlock on iOS) ----------
+// ---------- rest alarm (needs a user gesture to unlock on iOS) ----------
 
 let audioCtx: AudioContext | null = null;
+let master: GainNode | null = null;
+
+/** Call from a tap (Log set, Start rest): iOS only lets audio start inside a user gesture. */
 export function unlockAudio() {
   try {
-    audioCtx ??= new AudioContext();
-    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    // iOS 17+: play like media, so the ring/silent switch doesn't mute the alarm.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
+    if (!audioCtx) {
+      audioCtx = new AudioContext();
+      // Compressor + high gain = as loud as the speaker allows without clipping.
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -12;
+      comp.ratio.value = 12;
+      master = audioCtx.createGain();
+      master.gain.value = 1;
+      master.connect(comp).connect(audioCtx.destination);
+    }
+    if (audioCtx.state !== 'running') void audioCtx.resume();
   } catch {
     /* no audio */
   }
 }
-export function beep() {
-  if (!audioCtx) return;
-  const t0 = audioCtx.currentTime;
-  for (const [i, f] of [880, 1320].entries()) {
+
+/** One alarm burst: four sharp pulses around 2-3 kHz, where hearing is most sensitive. */
+function alarmBurst() {
+  if (!audioCtx || !master) return;
+  if (audioCtx.state !== 'running') void audioCtx.resume();
+  const t0 = audioCtx.currentTime + 0.02;
+  for (let i = 0; i < 4; i++) {
+    const at = t0 + i * 0.16;
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t0 + i * 0.18);
-    g.gain.exponentialRampToValueAtTime(0.3, t0 + i * 0.18 + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(t0 + i * 0.18);
-    o.stop(t0 + i * 0.18 + 0.17);
+    o.type = 'square';
+    o.frequency.value = i % 2 ? 2600 : 2100;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9, at + 0.01);
+    g.gain.setValueAtTime(0.9, at + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    o.connect(g).connect(master);
+    o.start(at);
+    o.stop(at + 0.13);
   }
-  navigator.vibrate?.([200, 100, 200]);
+  navigator.vibrate?.([300, 100, 300]);
+}
+
+let alarmLoop: ReturnType<typeof setInterval> | null = null;
+/** Ring until stopAlarm(): a burst every 1.2 s. Safe to call repeatedly. */
+export function startAlarm() {
+  if (alarmLoop) return;
+  alarmBurst();
+  alarmLoop = setInterval(alarmBurst, 1200);
+}
+export function stopAlarm() {
+  if (alarmLoop) clearInterval(alarmLoop);
+  alarmLoop = null;
 }
 
 export function formatClock(ms: number): string {

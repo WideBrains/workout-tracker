@@ -1006,6 +1006,50 @@ button.set-row:active {
   padding-left: var(--space-4);
 }
 
+.alarm-bar {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  top: calc(env(safe-area-inset-top) + var(--space-2));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--warning);
+  color: var(--bg);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-black);
+  text-align: left;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  animation: alarm-pulse 1.2s ease-in-out infinite;
+}
+.alarm-time {
+  font-stretch: var(--stretch-num);
+  font-variant-numeric: var(--num-variant);
+}
+.alarm-stop {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+@keyframes alarm-pulse {
+  50% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alarm-bar {
+    animation: none;
+  }
+}
+
 .rest-pill {
   display: flex;
   align-items: center;

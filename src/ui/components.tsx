@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { ProgressionHint } from '../domain/progression';
 import type { Session } from '../domain/types';
-import { beep, formatClock, restTimer, useRestTimer, useSettings } from './hooks';
+import { formatClock, restTimer, startAlarm, stopAlarm, unlockAudio, useRestTimer, useSettings, useWakeLock } from './hooks';
 
 // ---------- number parsing ----------
 
@@ -216,19 +216,58 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
 
 // ---------- rest timer ----------
 
-/** Plays the end-of-rest beep wherever you are in the app. Mounted once in the shell. */
+/** Stop ringing after this long even if nobody dismisses it. */
+const ALARM_MAX_MS = 5 * 60 * 1000;
+
+function useVisible() {
+  const [visible, setVisible] = useState(document.visibilityState === 'visible');
+  useEffect(() => {
+    const on = () => setVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  return visible;
+}
+
+/**
+ * End-of-rest alarm, mounted once in the shell. Rings until dismissed (Stop,
+ * Dismiss, Skip, or starting the next rest), for at most 5 minutes. Keeps the
+ * screen awake while a rest timer runs: iOS can't play sound for a locked or
+ * backgrounded web app.
+ */
 export function RestCue() {
   const { state, remainingMs, done } = useRestTimer();
   const settings = useSettings();
-  const fired = useRef<number | null>(null);
+  const visible = useVisible();
+  const ringing = !!settings?.restSound && done && visible && -remainingMs < ALARM_MAX_MS;
+
   useEffect(() => {
-    if (state && done && fired.current !== state.endsAt) {
-      fired.current = state.endsAt;
-      // Only cue if we actually reached zero while visible (not when reopening hours later).
-      if (settings.restSound && document.visibilityState === 'visible' && remainingMs > -3000) beep();
-    }
-  }, [state, done, remainingMs, settings.restSound]);
-  return null;
+    if (ringing) startAlarm();
+    else stopAlarm();
+  }, [ringing]);
+  useEffect(() => {
+    // Any tap unlocks audio, so the alarm can sound even after a reload mid-rest.
+    document.addEventListener('touchend', unlockAudio, { passive: true });
+    document.addEventListener('click', unlockAudio);
+    return () => {
+      document.removeEventListener('touchend', unlockAudio);
+      document.removeEventListener('click', unlockAudio);
+      stopAlarm();
+    };
+  }, []);
+
+  // The shell already keeps the screen on during a workout; this covers a rest still running after it.
+  useWakeLock(!!state && visible && -remainingMs < ALARM_MAX_MS);
+
+  if (!ringing) return null;
+  return createPortal(
+    <button className="alarm-bar" onClick={() => restTimer.clear()}>
+      <span className="alarm-time">+{formatClock(-remainingMs)}</span>
+      <span className="grow">Rest over</span>
+      <span className="alarm-stop">Stop</span>
+    </button>,
+    document.body,
+  );
 }
 
 /**
@@ -244,7 +283,14 @@ export function RestTimerBar({ idleSec, label }: { idleSec: number; label: strin
           {formatClock(idleSec * 1000)}
           <span>rest</span>
         </div>
-        <button className="btn sm" onClick={() => restTimer.start(idleSec, label)} aria-label={`Start ${formatClock(idleSec * 1000)} rest timer`}>
+        <button
+          className="btn sm"
+          onClick={() => {
+            unlockAudio();
+            restTimer.start(idleSec, label);
+          }}
+          aria-label={`Start ${formatClock(idleSec * 1000)} rest timer`}
+        >
           Start
         </button>
       </div>

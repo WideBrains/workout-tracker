@@ -58,7 +58,7 @@ export function Settings() {
           </label>
           <label className="check">
             <input type="checkbox" checked={s.restSound} onChange={(e) => set({ restSound: e.target.checked })} />
-            Beep when rest is over (app open)
+            Alarm when rest is over
           </label>
           <NumField label="Default rest for new exercises (s)" value={s.defaultRestSec} onChange={(v) => v > 0 && set({ defaultRestSec: Math.round(v) })} />
         </div>

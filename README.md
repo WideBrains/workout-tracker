@@ -95,7 +95,7 @@ I made these choices without asking. Change them if they don't fit.
 **Logging**
 - Pre-fill order: last working set in this session → first working set of the last session → plan start weight and bottom of the rep range.
 - The previous session's progression hint shows on the first set, with a one-tap “Use 42.5 kg” button when it says to add weight.
-- The rest timer stores an end timestamp in `localStorage` and computes `endsAt − Date.now()` on every tick and on `visibilitychange`, so it's correct after lock, app switch or kill. Warm-up sets rest at most 60 s. The beep only plays if the app is visible when the timer hits zero. iOS doesn't allow background sounds or notifications from a web app.
+- The rest timer stores an end timestamp in `localStorage` and computes `endsAt − Date.now()` on every tick and on `visibilitychange`, so it's correct after lock, app switch or kill. Warm-up sets rest at most 60 s. When it hits zero an alarm rings (loud pulses every 1.2 s, plus a Stop bar on every screen) until you tap Stop, Dismiss or Skip, start the next rest, or 5 minutes pass. It plays like media (`navigator.audioSession`, iOS 17+), so the silent switch doesn't mute it. iOS doesn't allow background sounds or notifications from a web app, so the screen stays awake while a rest runs and the alarm only rings while the app is on screen.
 - Every set is written to IndexedDB in its own transaction as soon as you tap *Log set*.
 
 **Progression (double progression)**
@@ -169,7 +169,7 @@ The layout reads like a training notebook rather than a dashboard:
 
 - **Type:** Archivo, self-hosted (one ~90 KB variable font, SIL OFL, precached so it works offline). Text uses normal width; weights, reps, timers and stats use the condensed width, which is the one loud element in the UI.
 - **Today:** the day name, a Mon–Sun week strip (done, in progress, missed, skipped, rest), then one table of exercises with the target on the right and last time's numbers under it. Ride, steps and body weight are three tiles that open a sheet. "Train a different day" and the training rules also open sheets.
-- **Logging** is full-screen (no tab bar). Sets are rows in a table beside last time's set at the same position; the next set is highlighted and shows what you're about to log. Steppers, toggles, undo, the rest timer and Log/Prev/Next sit in a dock at the bottom of the screen. A bar of segments at the top shows progress per exercise; tap one to jump. The rest timer is always in the dock: it starts by itself after each set (if enabled), or tap Start to run this exercise's rest. If you leave the logging screen while resting, a countdown banner sits above the tab bar and takes you back to that exercise; the beep plays wherever you are in the app.
+- **Logging** is full-screen (no tab bar). Sets are rows in a table beside last time's set at the same position; the next set is highlighted and shows what you're about to log. Steppers, toggles, undo, the rest timer and Log/Prev/Next sit in a dock at the bottom of the screen. A bar of segments at the top shows progress per exercise; tap one to jump. The rest timer is always in the dock: it starts by itself after each set (if enabled), or tap Start to run this exercise's rest. If you leave the logging screen while resting, a countdown banner sits above the tab bar and takes you back to that exercise; the alarm rings wherever you are in the app.
 - **Summary and history** use the same table rows; history is grouped by month.
 - **Settings** are grouped sections with switches, like iOS Settings.
 

@@ -17,6 +17,8 @@ type Row = [
 const SLIDING_CURL_NOTE = 'On your back, heels on a towel on a smooth floor. Lift your hips, pull your heels in, slide them out slowly.';
 const DEAD_BUG_NOTE = 'Keep your lower back pressed into the floor the whole time. Move slowly; stop when it lifts.';
 
+const GLUTE_BRIDGE_NOTE = 'On your back, one foot planted, the other leg up. Drive through the heel, squeeze at the top for a second, keep your ribs down.';
+
 const DAYS: { id: string; name: string; weekday: number; rows: Row[] }[] = [
   {
     id: 'push-a',
@@ -88,7 +90,7 @@ const DAYS: { id: string; name: string; weekday: number; rows: Row[] }[] = [
     rows: [
       ['Barbell Reverse Lunges', 'Quads', 4, '8-12', 'per leg', 'short', 120, 'barbell'],
       ['Barbell Hip Thrust (floor or bench)', 'Hamstrings/Glutes', 3, '10-15', '', 'short', 90, 'barbell'],
-      ['Single-Leg Dumbbell RDL (16kg)', 'Hamstrings/Glutes', 3, '12-15', 'per leg', 'short', 90, 'dumbbell', 16],
+      ['Single-Leg Glute Bridge', 'Hamstrings/Glutes', 3, '12-20', 'per leg', 'failure', 60, 'bodyweight', 0, GLUTE_BRIDGE_NOTE],
       ['Single-Leg Calf Raise (16kg DB)', 'Calves', 3, '15-25', 'per leg', 'failure', 60, 'dumbbell', 16],
       ['Bicycle Crunches', 'Core', 3, '20', '', 'failure', 45, 'bodyweight', 0],
       ['Side Plank', 'Core', 2, '30-45', 'sec per side', 'failure', 45, 'bodyweight', 0],
@@ -155,9 +157,10 @@ function buildExercise(dayId: string, r: Row, order: number): PlanExercise {
  * so edits made in the plan editor are left alone.
  */
 export const PLAN_FIXES: { id: string; dayId: string; from: string; to: Row }[] = [
-  // Back issues: no loaded hinge. Bar too thin to roll.
+  // Back issues: no hip hinges. Bar too thin to roll.
   { id: '2026-12-legs-a-rdl', dayId: 'legs-a', from: 'barbell-romanian-deadlift', to: DAYS[2].rows[1] },
   { id: '2026-12-legs-a-rollouts', dayId: 'legs-a', from: 'barbell-rollouts', to: DAYS[2].rows[3] },
+  { id: '2026-12-legs-b-sl-rdl', dayId: 'legs-b', from: 'single-leg-dumbbell-rdl', to: DAYS[5].rows[2] },
 ];
 
 export function applyPlanFixes(plan: Plan, applied: string[]): { plan: Plan; applied: string[]; changed: boolean } {

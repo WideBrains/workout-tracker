@@ -86,8 +86,8 @@ I made these choices without asking. Change them if they don't fit.
 **Exercises and history**
 - Each plan exercise has a slot `id` and a `movementId`. Slots that are the same movement on different days share a `movementId` (Lateral Raise on Push A and B, calf raises, pull-up negatives), so history, pre-fill and charts combine. The plan editor has a “History & progress shared with” picker.
 - Every logged exercise stores a snapshot of name, muscle, targets, rest and equipment. Renaming, editing or deleting plan exercises never changes or breaks old logs, and weekly sets use the muscle at the time of logging.
-- Equipment type (barbell / EZ bar / dumbbell / bodyweight) drives step sizes and caps. EZ bar uses the barbell step and the 60 kg cap. Push-ups, pull-up negatives, sliding leg curls, dead bugs, crunches and side planks are bodyweight.
-- Legs A avoids loaded spinal flexion and hinging (back issues): the barbell Romanian deadlift became a sliding leg curl and barbell rollouts became dead bugs. Saved plans are updated once on the next launch (`PLAN_FIXES` in `src/domain/seed.ts`); past logs keep their old names.
+- Equipment type (barbell / EZ bar / dumbbell / bodyweight) drives step sizes and caps. EZ bar uses the barbell step and the 60 kg cap. Push-ups, pull-up negatives, sliding leg curls, single-leg glute bridges, dead bugs, crunches and side planks are bodyweight.
+- Leg days avoid hip hinges and loaded spinal flexion (back issues): the barbell Romanian deadlift became a sliding leg curl, barbell rollouts became dead bugs (Legs A), and the single-leg dumbbell RDL became a single-leg glute bridge (Legs B). Saved plans are updated once on the next launch (`PLAN_FIXES` in `src/domain/seed.ts`); past logs keep their old names.
 - Exercises with “16kg” in the name start pre-filled at 16 kg. Others start at 0 kg the first time.
 - “Push-Ups: max” is stored as AMRAP. Its progression hint is “beat your total reps”.
 - Side plank seconds go in the reps field. Exercises whose unit note contains “sec” label it *Seconds* and step by 5.

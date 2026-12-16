@@ -3,7 +3,7 @@ import { applyRestore, type BackupFile, type RestoreMode } from '../domain/backu
 import { weekStart } from '../domain/dates';
 import { newId } from '../domain/ids';
 import { newSessionFromDay } from '../domain/history';
-import { buildDefaultPlan, defaultSettings } from '../domain/seed';
+import { applyPlanFixes, buildDefaultPlan, defaultSettings } from '../domain/seed';
 import type { AppData, BodyWeightEntry, CardioEntry, ISODate, Plan, PlanDay, Session, SetLog, Settings } from '../domain/types';
 import { db as defaultDb, type WorkoutDB } from './db';
 
@@ -14,10 +14,21 @@ export function makeRepo(db: WorkoutDB) {
     /** Seed plan + settings on first launch. Safe to call every start. */
     async init(): Promise<void> {
       await db.transaction('rw', db.plan, db.settings, async () => {
-        if (!(await db.plan.get('current'))) await db.plan.put(buildDefaultPlan());
+        const plan = await db.plan.get('current');
+        if (!plan) await db.plan.put(buildDefaultPlan());
         const s = await db.settings.get('settings');
-        if (!s) await db.settings.put(defaultSettings());
-        else await db.settings.put({ ...defaultSettings(), ...s, weeklyTargets: { ...defaultSettings().weeklyTargets, ...s.weeklyTargets } });
+        if (!s) {
+          await db.settings.put(defaultSettings());
+          return;
+        }
+        const fixed = plan ? applyPlanFixes(plan, s.appliedPlanFixes ?? []) : null;
+        if (fixed?.changed) await db.plan.put(fixed.plan);
+        await db.settings.put({
+          ...defaultSettings(),
+          ...s,
+          weeklyTargets: { ...defaultSettings().weeklyTargets, ...s.weeklyTargets },
+          appliedPlanFixes: fixed?.applied ?? s.appliedPlanFixes ?? defaultSettings().appliedPlanFixes,
+        });
       });
     },
 

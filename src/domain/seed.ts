@@ -14,6 +14,9 @@ type Row = [
   notes?: string,
 ];
 
+const SLIDING_CURL_NOTE = 'On your back, heels on a towel on a smooth floor. Lift your hips, pull your heels in, slide them out slowly.';
+const DEAD_BUG_NOTE = 'Keep your lower back pressed into the floor the whole time. Move slowly; stop when it lifts.';
+
 const DAYS: { id: string; name: string; weekday: number; rows: Row[] }[] = [
   {
     id: 'push-a',
@@ -46,9 +49,9 @@ const DAYS: { id: string; name: string; weekday: number; rows: Row[] }[] = [
     weekday: 3,
     rows: [
       ['Rear-Foot-Elevated Split Squat (16kg DBs)', 'Quads', 4, '10-15', 'per leg', 'failure', 90, 'dumbbell', 16],
-      ['Barbell Romanian Deadlift', 'Hamstrings/Glutes', 4, '8-10', '', 'short', 150, 'barbell'],
+      ['Sliding Leg Curl (towel)', 'Hamstrings/Glutes', 4, '8-12', '', 'failure', 75, 'bodyweight', 0, SLIDING_CURL_NOTE],
       ['Single-Leg Calf Raise (16kg DB)', 'Calves', 4, '15-25', 'per leg', 'failure', 60, 'dumbbell', 16],
-      ['Barbell Rollouts', 'Core', 3, '8-12', '', 'failure', 60, 'bodyweight', 0],
+      ['Dead Bug', 'Core', 3, '8-12', 'per side', 'short', 45, 'bodyweight', 0, DEAD_BUG_NOTE],
     ],
   },
   {
@@ -125,32 +128,64 @@ function parseReps(reps: string): { repMin: number; repMax: number; amrap?: bool
   return { repMin: a, repMax: b ?? a };
 }
 
+function buildExercise(dayId: string, r: Row, order: number): PlanExercise {
+  const [name, muscle, sets, reps, unitNote, effort, restSec, equipment, startWeightKg, notes] = r;
+  const movementId = slugify(name);
+  return {
+    id: `${dayId}--${movementId}`,
+    movementId,
+    name,
+    muscle,
+    equipment,
+    sets,
+    ...parseReps(reps),
+    unitNote,
+    effort,
+    restSec,
+    notes: notes ?? '',
+    order,
+    incrementKg: defaultIncrement(equipment),
+    ...(startWeightKg !== undefined ? { startWeightKg } : {}),
+  };
+}
+
+/**
+ * One-time changes to a plan the user already has saved. Each runs once (its id is
+ * recorded in settings), and only swaps a slot that still holds the old movement,
+ * so edits made in the plan editor are left alone.
+ */
+export const PLAN_FIXES: { id: string; dayId: string; from: string; to: Row }[] = [
+  // Back issues: no loaded hinge. Bar too thin to roll.
+  { id: '2026-12-legs-a-rdl', dayId: 'legs-a', from: 'barbell-romanian-deadlift', to: DAYS[2].rows[1] },
+  { id: '2026-12-legs-a-rollouts', dayId: 'legs-a', from: 'barbell-rollouts', to: DAYS[2].rows[3] },
+];
+
+export function applyPlanFixes(plan: Plan, applied: string[]): { plan: Plan; applied: string[]; changed: boolean } {
+  let changed = false;
+  const done = new Set(applied);
+  const days = plan.days.map((day) => {
+    let exercises = day.exercises;
+    for (const fix of PLAN_FIXES) {
+      if (done.has(fix.id) || fix.dayId !== day.id) continue;
+      exercises = exercises.map((ex) => {
+        if (ex.movementId !== fix.from) return ex;
+        changed = true;
+        return buildExercise(day.id, fix.to, ex.order);
+      });
+    }
+    return exercises === day.exercises ? day : { ...day, exercises };
+  });
+  for (const fix of PLAN_FIXES) done.add(fix.id);
+  return { plan: changed ? { ...plan, days, updatedAt: new Date().toISOString() } : plan, applied: [...done], changed };
+}
+
 export function buildDefaultPlan(now = new Date()): Plan {
   const days: PlanDay[] = DAYS.map((d, di) => ({
     id: d.id,
     name: d.name,
     weekday: d.weekday,
     order: di,
-    exercises: d.rows.map((r, i): PlanExercise => {
-      const [name, muscle, sets, reps, unitNote, effort, restSec, equipment, startWeightKg, notes] = r;
-      const movementId = slugify(name);
-      return {
-        id: `${d.id}--${movementId}`,
-        movementId,
-        name,
-        muscle,
-        equipment,
-        sets,
-        ...parseReps(reps),
-        unitNote,
-        effort,
-        restSec,
-        notes: notes ?? '',
-        order: i,
-        incrementKg: defaultIncrement(equipment),
-        ...(startWeightKg !== undefined ? { startWeightKg } : {}),
-      };
-    }),
+    exercises: d.rows.map((r, i) => buildExercise(d.id, r, i)),
   }));
   return { id: 'current', days, updatedAt: now.toISOString() };
 }
@@ -170,5 +205,6 @@ export function defaultSettings(): Settings {
     restSound: true,
     bwLossFlagKgPerWeek: 1.2,
     tokenOverrides: {},
+    appliedPlanFixes: PLAN_FIXES.map((f) => f.id),
   };
 }

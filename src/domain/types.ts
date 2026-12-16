@@ -145,6 +145,8 @@ export interface Settings {
   bwLossFlagKgPerWeek: number;
   /** CSS custom property overrides, e.g. { "--accent": "#ff6600" }. */
   tokenOverrides: Record<string, string>;
+  /** Ids of one-time plan fixes (seed.ts PLAN_FIXES) already applied. Missing on older data. */
+  appliedPlanFixes?: string[];
 }
 
 export interface AppData {

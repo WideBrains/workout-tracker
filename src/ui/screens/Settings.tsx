@@ -5,6 +5,7 @@ import { DEFAULT_WEEKLY_TARGETS } from '../../domain/seed';
 import type { Settings as SettingsT } from '../../domain/types';
 import { Icons, NumField } from '../components';
 import { useSettings } from '../hooks';
+import { checkForUpdate } from '../UpdatePrompt';
 import { ThemeSettings } from './ThemeSettings';
 
 const set = (patch: Partial<SettingsT>) => repo.updateSettings(patch);
@@ -130,6 +131,8 @@ export function Settings() {
 
       <StorageStatus />
 
+      <UpdateCheck />
+
       <p className="xs muted" style={{ textAlign: 'center' }}>
         Workout Tracker {__APP_VERSION__}
         <br />
@@ -183,5 +186,22 @@ function StorageStatus() {
         )}
       </div>
     </section>
+  );
+}
+
+function UpdateCheck() {
+  const [state, setState] = useState<'idle' | 'checking' | 'updating' | 'current' | 'offline'>('idle');
+  const label = { idle: 'Check for updates', checking: 'Checking…', updating: 'Updating…', current: 'Up to date', offline: 'Offline, try later' }[state];
+  return (
+    <button
+      className="btn block"
+      disabled={state === 'checking' || state === 'updating'}
+      onClick={async () => {
+        setState('checking');
+        setState(await checkForUpdate());
+      }}
+    >
+      {label}
+    </button>
   );
 }
